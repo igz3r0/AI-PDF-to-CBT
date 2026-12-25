@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- Privacy: Prevent search engines from indexing this private portal -->
+    <meta name="robots" content="noindex, nofollow">
+    <!-- Mobile Web App / PWA Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="DPP Arena">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#4f46e5">
+    <title>DPP Arena — Bring-Your-Own-AI CBT Quiz Portal</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <!-- KaTeX 0.16.11 -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+    <!-- PDF.js 3.11.174 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Authentic NTA / PW Palette Status Shapes */
+        .palette-btn { transition: transform 0.12s ease, box-shadow 0.12s ease; position: relative; }
+        .palette-btn:hover { transform: translateY(-1px); }
+        .palette-btn.active-q { box-shadow: 0 0 0 2.5px #0f172a; }
+        .dark .palette-btn.active-q { box-shadow: 0 0 0 2.5px #f8fafc; }
+
+        .status-not-visited { background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 0.5rem; }
+        .dark .status-not-visited { background-color: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+
+        .status-not-answered { background-color: #ef4444; color: #ffffff; border: 1px solid #dc2626; border-radius: 6px 6px 14px 14px; }
+        .status-answered { background-color: #16a34a; color: #ffffff; border: 1px solid #15803d; border-radius: 14px 14px 6px 6px; }
+        .status-marked { background-color: #7c3aed; color: #ffffff; border: 1px solid #6d28d9; border-radius: 9999px; }
+        .status-answered-marked { background-color: #7c3aed; color: #ffffff; border: 1px solid #6d28d9; border-radius: 9999px; }
+        .status-answered-marked::after {
+            content: ''; position: absolute; bottom: -2px; right: -2px; width: 11px; height: 11px;
+            background-color: #22c55e; border: 2px solid #ffffff; border-radius: 9999px;
+        }
+        .dark .status-answered-marked::after { border-color: #0f172a; }
+
+        .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
+        #crop-canvas-container { touch-action: none; user-select: none; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased transition-colors">
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] hidden items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-2xl">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0"></i>
+        <span id="toast-text">Done</span>
+    </div>
+
+    <!-- =====================================================================
+         VIEW 1: HOME / DASHBOARD & PDF UPLOADER
+    ====================================================================== -->
+    <div id="view-upload" class="min-h-screen flex flex-col">
+        <header class="bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <i data-lucide="scan-line" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-base sm:text-lg tracking-tight truncate">DPP Arena</span>
+                            <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">BYO-AI • Private</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Bring-Your-Own-AI PDF-to-CBT Quiz Portal</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <!-- Prominent Live AI API Settings Pill -->
+                    <button id="header-api-pill" onclick="openSettingsModal()" class="flex items-center gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition cursor-pointer bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:brightness-95" title="Configure your AI API Provider, URL, Key & Model">
+                        <span id="header-api-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+                        <span id="header-api-label" class="max-w-[140px] sm:max-w-[240px] truncate">API Not Configured</span>
+                        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 opacity-75 shrink-0"></i>
+                    </button>
+
+                    <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer" title="Toggle Dark/Light Mode">
+                        <i data-lucide="moon" id="theme-icon-moon" class="w-4 h-4"></i>
+                        <i data-lucide="sun" id="theme-icon-sun" class="w-4 h-4 hidden"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+            <!-- Hero -->
+            <div class="text-center space-y-3">
+                <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight">
+                    Turn Any DPP PDF into a <span class="text-indigo-600 dark:text-indigo-400">Live CBT Test</span>
+                </h1>
+                <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
+                    Connect <strong>any AI API</strong> (OpenRouter, OpenAI, Groq, Gemini, Claude, Local Ollama, or Custom URL). Your keys stay strictly in your browser.
+                </p>
+
+                <!-- Quick Action Row -->
+                <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
+                    <button onclick="loadSampleDPP()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer">
+                        <i data-lucide="play-circle" class="w-4 h-4"></i>
+                        <span>Try Sample DPP (5 Qs)</span>
+                    </button>
+                    <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                        <input type="file" accept=".json,application/json" class="hidden" onchange="importQuizJSON(event)">
+                        <i data-lucide="folder-open" class="w-4 h-4 text-emerald-600 dark:text-emerald-400"></i>
+                        <span>Import Quiz JSON</span>
+                    </label>
+                    <button onclick="openPasteModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                        <i data-lucide="clipboard-paste" class="w-4 h-4 text-purple-600 dark:text-purple-400"></i>
+                        <span>Paste Raw Text / JSON</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Resume Active Attempt Banner (if found in localStorage) -->
+            <div id="resume-attempt-banner" class="hidden rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><i data-lucide="rotate-cw" class="w-4 h-4"></i></div>
+                    <div class="min-w-0">
+                        <p class="text-sm font-bold truncate" id="resume-attempt-title">Active Test in Progress</p>
+                        <p class="text-xs text-emerald-700 dark:text-emerald-300" id="resume-attempt-meta">Saved automatically</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="discardSavedAttempt()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-100/60 dark:hover:bg-rose-950/50 cursor-pointer">Discard</button>
+                    <button onclick="resumeSavedAttempt()" class="px-4 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">Resume Test</button>
+                </div>
+            </div>
+
+            <!-- Upload Card -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div class="p-6 sm:p-8 space-y-6">
+                    <!-- Drag & Drop Zone -->
+                    <label id="dropzone" for="pdf-file-input" class="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl bg-slate-50/70 dark:bg-slate-800/30 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition cursor-pointer p-6 text-center group">
+                        <input id="pdf-file-input" type="file" accept="application/pdf" class="hidden" onchange="handleFileSelect(event)">
+                        <div class="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-3 group-hover:scale-105 transition">
+                            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                        </div>
+                        <p id="file-label-title" class="text-sm sm:text-base font-semibold">Click to upload a DPP PDF or drag & drop here</p>
+                        <p id="file-label-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Renders at 2.0× scale for crisp LaTeX & automatic diagram cropping (Max 25 MB)</p>
+                    </label>
+
+                    <!-- Extraction Options -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+                        <div class="sm:col-span-5">
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Test Name</label>
+                            <input id="input-test-title" type="text" placeholder="Auto-filled from PDF filename..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Duration (min)</label>
+                            <input id="input-duration" type="number" value="45" min="1" max="300" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                        <div class="sm:col-span-5">
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Marking Scheme</label>
+                            <div class="flex gap-2">
+                                <select id="marking-preset" onchange="onMarkingPresetChange()" class="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <option value="4,1">+4 / -1 (NEET / JEE)</option>
+                                    <option value="1,0">+1 / 0 (No Negative)</option>
+                                    <option value="2,0.5">+2 / -0.5</option>
+                                    <option value="custom">Custom...</option>
+                                </select>
+                                <div id="custom-marks-wrap" class="hidden items-center gap-1.5">
+                                    <input id="input-pos-marks" type="number" value="4" step="0.5" min="0.5" class="w-14 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-800 px-2 py-2.5 text-xs font-mono text-emerald-700 dark:text-emerald-400 font-bold" title="Positive Marks">
+                                    <input id="input-neg-marks" type="number" value="1" step="0.25" min="0" class="w-14 rounded-xl border border-rose-300 dark:border-rose-700 bg-white dark:bg-slate-800 px-2 py-2.5 text-xs font-mono text-rose-700 dark:text-rose-400 font-bold" title="Negative Marks">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Solutions Toggle -->
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                        <input id="toggle-include-solutions" type="checkbox" class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                        <div class="text-xs">
+                            <span class="font-semibold text-slate-800 dark:text-slate-200">Include step-by-step solutions during scan</span>
+                            <p class="text-slate-500 dark:text-slate-400 mt-0.5">Uncheck to save output tokens — you can click <strong>"Explain with AI"</strong> on any single question during review.</p>
+                        </div>
+                    </label>
+
+                    <!-- Error / Raw Snippet Box -->
+                    <div id="upload-error" class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 p-4 space-y-2 text-rose-800 dark:text-rose-200 text-xs sm:text-sm">
+                        <div class="flex items-start gap-2.5">
+                            <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"></i>
+                            <div class="flex-1 min-w-0 space-y-1">
+                                <div id="upload-error-text" class="font-semibold break-words">Error</div>
+                                <div id="upload-error-tip" class="text-xs text-rose-700/90 dark:text-rose-300/90 hidden"></div>
+                            </div>
+                        </div>
+                        <pre id="upload-error-raw" class="hidden max-h-40 overflow-auto p-2.5 rounded-lg bg-slate-900 text-slate-100 text-[11px] font-mono whitespace-pre-wrap"></pre>
+                        <div class="flex justify-end gap-2 pt-1">
+                            <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 text-xs font-semibold cursor-pointer">Open AI Settings</button>
+                            <button id="btn-retry-extract" onclick="startPdfExtraction()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer">Retry</button>
+                        </div>
+                    </div>
+
+                    <!-- Primary Extract Button -->
+                    <button id="btn-extract-pdf" onclick="startPdfExtraction()" class="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2.5 transition cursor-pointer">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                        <span>Extract Questions with AI</span>
+                    </button>
+                </div>
+
+                <!-- Live Extraction Progress Panel -->
+                <div id="extraction-progress-panel" class="hidden border-t border-indigo-100 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <svg class="animate-spin h-5 w-5 text-indigo-600 dark:text-indigo-400 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <div class="min-w-0">
+                                <h3 id="progress-title" class="text-sm font-bold truncate">Rendering PDF pages...</h3>
+                                <p id="progress-sub" class="text-xs text-slate-600 dark:text-slate-400 truncate">Preparing pages for extraction</p>
+                            </div>
+                        </div>
+                        <button onclick="cancelExtraction()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer">
+                            Cancel
+                        </button>
+                    </div>
+                    <div class="w-full h-2.5 bg-indigo-200/70 dark:bg-indigo-900/70 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 5%"></div>
+                    </div>
+                    <div id="progress-meta" class="flex items-center justify-between text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                        <span id="progress-provider-label">Provider: —</span>
+                        <span id="progress-batch-label">0 / 0</span>
+                    </div>
+                    <div id="progress-thumbnails" class="flex gap-2 overflow-x-auto pb-1"></div>
+                </div>
+            </div>
+
+            <!-- Local Quiz Library / History -->
+            <section class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base font-bold flex items-center gap-2">
+                        <i data-lucide="library" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                        <span>Local Quiz Library</span>
+                        <span id="library-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">0</span>
+                    </h2>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">IndexedDB • Saved on this device</span>
+                </div>
+                <div id="library-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         VIEW 2: AUTHENTIC 3-ZONE NTA / PW-STYLE CBT TEST ENGINE
+    ====================================================================== -->
+    <div id="view-test" class="hidden h-screen flex flex-col bg-slate-100 dark:bg-slate-950 overflow-hidden">
+        <!-- Sticky Top Bar -->
+        <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 h-16 flex items-center justify-between gap-2 shrink-0 z-20">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">CBT</div>
+                <div class="min-w-0">
+                    <h2 id="cbt-test-title" class="text-sm sm:text-base font-bold truncate">Test Title</h2>
+                    <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span id="cbt-total-q-badge">0 Qs</span>
+                        <span>•</span>
+                        <span id="cbt-marking-header">+4 / -1</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <div id="timer-box" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-slate-800 text-white font-mono text-xs sm:text-sm font-bold border border-transparent dark:border-slate-700">
+                    <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+                    <span id="cbt-timer-display">00:45:00</span>
+                </div>
+                <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer" title="Toggle Theme">
+                    <i data-lucide="contrast" class="w-4 h-4"></i>
+                </button>
+                <button onclick="toggleMobilePalette()" class="lg:hidden p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer" title="Question Palette">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                </button>
+                <button onclick="openSubmitModal()" class="px-3 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+                    Submit
+                </button>
+            </div>
+        </header>
+
+        <div class="flex-1 flex overflow-hidden relative">
+            <!-- Left / Main Question Canvas -->
+            <div class="flex-1 flex flex-col bg-white dark:bg-slate-900 lg:border-r border-slate-200 dark:border-slate-800 overflow-hidden">
+                <!-- Question Sub-header -->
+                <div class="px-4 sm:px-8 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="q-number-label" class="text-sm sm:text-base font-extrabold">Question 1</span>
+                        <span id="q-subject-badge" class="hidden text-[11px] px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-semibold">Physics</span>
+                        <span id="q-diff-badge" class="hidden text-[11px] px-2 py-0.5 rounded-full font-semibold">Medium</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs font-semibold">
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800" id="q-marking-badge">+4 / -1</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono flex items-center gap-1">
+                            <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                            <span id="q-individual-timer">00:00</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Scrollable Question Body -->
+                <div id="question-scroll-container" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6">
+                    <div id="q-stem-text" class="text-base sm:text-lg leading-relaxed font-medium"></div>
+
+                    <!-- Diagram -->
+                    <div id="q-diagram-container" class="hidden max-w-2xl">
+                        <div class="inline-block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white p-3 shadow-xs">
+                            <img id="q-diagram-img" src="" alt="Question Diagram" onclick="openZoomModal(this.src)" class="max-h-72 w-auto object-contain rounded-lg cursor-zoom-in mx-auto">
+                            <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-4 text-[11px] text-slate-500">
+                                <span class="flex items-center gap-1 font-medium"><i data-lucide="zoom-in" class="w-3.5 h-3.5 text-indigo-500"></i> Click to zoom</span>
+                                <div class="flex items-center gap-3">
+                                    <button id="q-diagram-recrop-btn" onclick="openCropEditorModal(currentQIndex)" class="hidden text-indigo-600 hover:underline font-semibold cursor-pointer">Re-crop / Edit Diagram</button>
+                                    <button onclick="removeDiagram(currentQIndex)" class="text-rose-600 hover:underline font-semibold cursor-pointer">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="btn-add-diagram-manual" onclick="openCropEditorModal(currentQIndex)" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 cursor-pointer">
+                        <i data-lucide="crop" class="w-3.5 h-3.5"></i>
+                        <span>Crop Diagram from PDF</span>
+                    </button>
+
+                    <!-- Options -->
+                    <div id="q-options-list" class="space-y-3 max-w-3xl"></div>
+                </div>
+
+                <!-- Bottom Action Controls -->
+                <div class="px-4 sm:px-8 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2">
+                        <button id="btn-prev-q" onclick="navigateQuestion(currentQIndex - 1)" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 font-semibold text-xs sm:text-sm flex items-center gap-1 transition cursor-pointer">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            <span class="hidden sm:inline">Previous</span>
+                        </button>
+                        <button onclick="clearCurrentResponse()" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 font-semibold text-xs sm:text-sm transition cursor-pointer">
+                            Clear Response
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="markForReviewAndNext()" class="px-3 sm:px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
+                            Mark for Review & Next
+                        </button>
+                        <button onclick="saveAndNext()" class="px-4 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-1 transition cursor-pointer">
+                            <span>Save & Next</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Question Palette Sidebar -->
+            <aside id="palette-sidebar" class="fixed inset-y-0 right-0 z-40 w-80 sm:w-96 lg:static lg:w-96 bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-2xl lg:shadow-none">
+                <div class="lg:hidden px-4 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                    <span class="font-bold text-sm">Question Palette</span>
+                    <button onclick="toggleMobilePalette()" class="p-1.5 rounded-lg text-slate-500 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+
+                <!-- Live Legend Counts -->
+                <div class="p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
+                    <div class="grid grid-cols-2 gap-2.5 text-xs font-medium">
+                        <div class="flex items-center gap-2"><span id="count-answered" class="w-7 h-7 flex items-center justify-center font-bold status-answered shrink-0">0</span><span>Answered</span></div>
+                        <div class="flex items-center gap-2"><span id="count-not-answered" class="w-7 h-7 flex items-center justify-center font-bold status-not-answered shrink-0">0</span><span>Not Answered</span></div>
+                        <div class="flex items-center gap-2"><span id="count-not-visited" class="w-7 h-7 flex items-center justify-center font-bold status-not-visited shrink-0">0</span><span>Not Visited</span></div>
+                        <div class="flex items-center gap-2"><span id="count-marked" class="w-7 h-7 flex items-center justify-center font-bold status-marked shrink-0">0</span><span>Marked Review</span></div>
+                        <div class="col-span-2 flex items-center gap-2"><span id="count-answered-marked" class="w-7 h-7 flex items-center justify-center font-bold status-answered-marked shrink-0">0</span><span>Answered & Marked (Evaluated)</span></div>
+                    </div>
+                </div>
+
+                <div class="px-4 py-2.5 bg-indigo-600 text-white text-xs font-bold uppercase tracking-wider flex items-center justify-between">
+                    <span>Question Palette</span>
+                    <span id="palette-progress-text">0 / 0</span>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4">
+                    <div id="palette-grid" class="grid grid-cols-5 gap-2.5"></div>
+                </div>
+
+                <div class="p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+                    <button onclick="openSubmitModal()" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-700 text-white font-semibold text-sm transition cursor-pointer">
+                        Submit Test
+                    </button>
+                </div>
+            </aside>
+            <div id="mobile-palette-backdrop" onclick="toggleMobilePalette()" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         VIEW 3: POST-TEST ANALYTICS & SOLUTION REVIEW
+    ====================================================================== -->
+    <div id="view-results" class="hidden min-h-screen flex flex-col">
+        <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><i data-lucide="award" class="w-5 h-5"></i></div>
+                    <div class="min-w-0">
+                        <h2 id="res-test-title" class="text-sm sm:text-base font-bold truncate">Scorecard</h2>
+                        <p class="text-xs text-slate-500">Analytics & Solution Review</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button onclick="exportCurrentQuizJSON()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                        <span>Export JSON</span>
+                    </button>
+                    <button onclick="retakeTest()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold cursor-pointer">Retake Test</button>
+                    <button onclick="backToLibrary()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Back to Library</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-6 gap-3.5">
+                <div class="col-span-2 lg:col-span-1 bg-indigo-600 text-white rounded-2xl p-4 shadow-sm">
+                    <div class="text-[11px] font-bold uppercase text-indigo-200">Total Score</div>
+                    <div class="mt-1.5 flex items-baseline gap-1"><span id="res-score" class="text-3xl font-extrabold font-mono">0</span><span id="res-max-score" class="text-xs text-indigo-200 font-mono">/ 0</span></div>
+                    <div id="res-percentage" class="mt-1 text-xs text-indigo-100">0%</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[11px] font-bold uppercase text-slate-500">Accuracy</div>
+                    <div id="res-accuracy" class="mt-1.5 text-2xl font-extrabold font-mono">0%</div>
+                    <div id="res-attempted-label" class="mt-1 text-xs text-slate-500">0 Attempted</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[11px] font-bold uppercase text-emerald-600">Correct</div>
+                    <div id="res-correct" class="mt-1.5 text-2xl font-extrabold text-emerald-600 font-mono">0</div>
+                    <div id="res-pos-earned" class="mt-1 text-xs text-slate-500">+0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[11px] font-bold uppercase text-rose-600">Incorrect</div>
+                    <div id="res-incorrect" class="mt-1.5 text-2xl font-extrabold text-rose-600 font-mono">0</div>
+                    <div id="res-neg-deducted" class="mt-1 text-xs text-slate-500">-0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[11px] font-bold uppercase text-slate-500">Unattempted</div>
+                    <div id="res-unattempted" class="mt-1.5 text-2xl font-extrabold font-mono">0</div>
+                    <div id="res-time-taken" class="mt-1 text-xs text-slate-500">Time: 00:00</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+                    <div class="text-[11px] font-bold uppercase text-slate-500">Difficulty</div>
+                    <div id="res-difficulty-breakdown" class="mt-1.5 text-xs font-semibold space-y-0.5 text-slate-600 dark:text-slate-300">—</div>
+                </div>
+            </div>
+
+            <!-- Filter Tabs -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-sm sm:text-base">Question-by-Question Review</h3>
+                <div class="flex flex-wrap gap-1.5">
+                    <button onclick="filterSolutions('all')" id="filter-all" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-indigo-600 text-white cursor-pointer">All</button>
+                    <button onclick="filterSolutions('correct')" id="filter-correct" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer">Correct</button>
+                    <button onclick="filterSolutions('incorrect')" id="filter-incorrect" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer">Incorrect</button>
+                    <button onclick="filterSolutions('unattempted')" id="filter-unattempted" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer">Unattempted</button>
+                    <button onclick="filterSolutions('marked')" id="filter-marked" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer">Marked</button>
+                </div>
+            </div>
+
+            <div id="solutions-container" class="space-y-4"></div>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         MODAL 1: UNIVERSAL "BRING YOUR OWN AI API" SETTINGS
+    ====================================================================== -->
+    <div id="settings-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold flex items-center gap-2">
+                        <i data-lucide="cpu" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
+                        <span>AI API Settings (Bring Your Own Key)</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Configure any provider. Switching tabs keeps each draft saved separately.</p>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                <!-- Inline prompt if opened from blocked extract -->
+                <div id="settings-inline-prompt" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-200 font-medium"></div>
+
+                <!-- Provider Type Tabs -->
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Provider Wire Format</label>
+                    <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                        <button type="button" id="prov-tab-openai" onclick="switchProviderTab('openai')" class="py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer">OpenAI-Compat</button>
+                        <button type="button" id="prov-tab-gemini" onclick="switchProviderTab('gemini')" class="py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer">Gemini Native</button>
+                        <button type="button" id="prov-tab-anthropic" onclick="switchProviderTab('anthropic')" class="py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer">Claude Native</button>
+                    </div>
+                </div>
+
+                <!-- Presets Area (dynamic per provider) -->
+                <div id="provider-presets-area" class="space-y-1.5"></div>
+
+                <!-- Base URL -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Base URL</label>
+                    <input id="cfg-base-url" type="url" oninput="saveDraftForCurrentTab()" placeholder="https://..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <!-- API Key -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">API Key</label>
+                        <span id="cfg-key-hint" class="text-[11px] text-slate-500">Optional for localhost/Ollama</span>
+                    </div>
+                    <div class="relative flex items-center">
+                        <input id="cfg-api-key" type="password" oninput="saveDraftForCurrentTab()" placeholder="Paste your API key..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3.5 pr-10 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <button type="button" onclick="toggleCfgKeyVisibility()" class="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 cursor-pointer" title="Show/Hide Key">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Model ID -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Model ID</label>
+                    <input id="cfg-model-id" type="text" oninput="saveDraftForCurrentTab()" placeholder="e.g., gemini-3.5-flash-lite, gpt-4o-mini, claude-sonnet-4-6..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <div id="model-chips-area" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+
+                <!-- Collapsible Advanced Section -->
+                <details class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40">
+                    <summary class="px-4 py-3 text-xs font-bold cursor-pointer select-none">Advanced Settings (Custom Headers & Batch Size)</summary>
+                    <div class="px-4 pb-4 space-y-3 border-t border-slate-200 dark:border-slate-700 pt-3">
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Pages per AI Batch</label>
+                            <select id="cfg-batch-size" onchange="saveDraftForCurrentTab()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none">
+                                <option value="1">1 page per request (Higher accuracy, safer for small models)</option>
+                                <option value="2">2 pages per request (Faster, fewer requests)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold mb-1">Custom HTTP Headers (JSON, optional)</label>
+                            <textarea id="cfg-custom-headers" rows="3" oninput="saveDraftForCurrentTab()" placeholder='{"HTTP-Referer": "https://yoursite.com"}' class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-xs font-mono outline-none"></textarea>
+                        </div>
+                    </div>
+                </details>
+
+                <!-- Test Connection Result -->
+                <div id="test-conn-result" class="hidden rounded-xl p-3 text-xs font-medium break-words"></div>
+
+                <!-- Privacy Notice -->
+                <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 p-3 text-[11px] text-indigo-800 dark:text-indigo-200 flex items-start gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5 text-indigo-600 dark:text-indigo-400"></i>
+                    <span>All API keys and settings are stored strictly in your browser's <code>localStorage</code> and sent directly from your browser to the endpoint URL you enter.</span>
+                </div>
+            </div>
+
+            <!-- Modal Footer Actions -->
+            <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <button onclick="clearCurrentSavedKey()" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Clear Saved Key</button>
+                <div class="flex items-center gap-2">
+                    <button id="btn-test-conn" onclick="testApiConnection()" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-semibold cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-700">Test Connection</button>
+                    <button onclick="saveActiveSettings()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Save Settings</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: PASTE RAW TEXT / JSON -->
+    <div id="paste-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold">Paste Raw Text or Quiz JSON</h3>
+                <button onclick="closePasteModal()" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-xs text-slate-500">Paste a valid exported quiz JSON (loads offline immediately), OR paste raw MCQ text (uses your configured AI API to convert it into a CBT test).</p>
+            <textarea id="paste-input" rows="9" placeholder='Paste JSON [{"q_no":1,...}] OR raw MCQ text here...' class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs sm:text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <div id="paste-error" class="hidden text-xs text-rose-600 font-semibold"></div>
+            <div class="flex justify-end gap-2">
+                <button onclick="closePasteModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">Cancel</button>
+                <button onclick="processPastedInput()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Load / Convert</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: SUBMIT CONFIRMATION -->
+    <div id="submit-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
+            <h3 class="text-lg font-bold">Submit Test?</h3>
+            <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div><div id="modal-answered-count" class="text-lg font-extrabold text-emerald-600">0</div><div class="text-[11px] font-semibold text-slate-500">Answered</div></div>
+                <div><div id="modal-unanswered-count" class="text-lg font-extrabold text-rose-600">0</div><div class="text-[11px] font-semibold text-slate-500">Unattempted</div></div>
+                <div><div id="modal-marked-count" class="text-lg font-extrabold text-purple-600">0</div><div class="text-[11px] font-semibold text-slate-500">Marked</div></div>
+            </div>
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeSubmitModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">Resume</button>
+                <button onclick="submitTest()" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Submit Now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: CLICK-TO-ZOOM LIGHTBOX -->
+    <div id="zoom-modal" onclick="closeZoomModal()" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/85 backdrop-blur-xs p-4 cursor-zoom-out">
+        <div class="relative max-w-5xl max-h-[90vh] bg-white rounded-2xl p-3 shadow-2xl" onclick="event.stopPropagation()">
+            <button onclick="closeZoomModal()" class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-lg cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <img id="zoom-modal-img" src="" alt="Zoomed Diagram" class="max-h-[82vh] max-w-full object-contain rounded-lg">
+        </div>
+    </div>
+
+    <!-- MODAL 5: MANUAL DRAG-TO-CROP EDITOR -->
+    <div id="crop-editor-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-900/75 backdrop-blur-xs p-3 sm:p-6">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base">Re-crop / Edit Diagram — <span id="crop-q-label">Q.1</span></h3>
+                    <p class="text-xs text-slate-500">Click and drag a box around the diagram on the PDF page below.</p>
+                </div>
+                <button onclick="closeCropEditorModal()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="px-5 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="font-semibold">PDF Page:</span>
+                    <select id="crop-page-select" onchange="loadCropEditorPage(parseInt(this.value, 10))" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-semibold outline-none"></select>
+                </div>
+                <span id="crop-coords-readout" class="text-slate-500">Drag to select</span>
+            </div>
+            <div class="flex-1 overflow-auto bg-slate-200/70 dark:bg-slate-950 p-4 flex items-start justify-center">
+                <div id="crop-canvas-container" class="relative inline-block shadow-md bg-white cursor-crosshair">
+                    <canvas id="crop-editor-canvas" class="max-w-full h-auto block"></canvas>
+                    <div id="crop-selection-rect" class="hidden absolute border-2 border-indigo-600 bg-indigo-500/15 pointer-events-none"></div>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <button onclick="removeDiagram(cropTargetQIndex); closeCropEditorModal();" class="px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 text-xs font-semibold cursor-pointer">Remove Diagram</button>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeCropEditorModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">Cancel</button>
+                    <button onclick="applyManualCrop()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Save Diagram</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         APPLICATION JAVASCRIPT
+    ====================================================================== -->
+    <script>
+        // PDF.js worker setup (exact matching version 3.11.174)
+        if (window.pdfjsLib) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        // -----------------------------------------------------------------
+        // CONSTANTS & DEFAULTS (ZERO HARDCODED API KEYS)
+        // -----------------------------------------------------------------
+        const STORE_KEY_CONFIG = 'dpp_arena_byo_config_v1';
+        const STORE_KEY_ATTEMPT = 'dpp_arena_active_attempt_v1';
+        const DB_NAME = 'dpp_arena_library_v1';
+        const DB_STORE = 'quizzes';
+
+        const OPENAI_PRESETS = [
+            { label: 'OpenRouter', url: 'https://openrouter.ai/api/v1', model: 'google/gemini-2.5-flash', hint: 'Hundreds of vision models' },
+            { label: 'OpenAI', url: 'https://api.openai.com/v1', model: 'gpt-4o-mini', hint: '' },
+            { label: 'Groq', url: 'https://api.groq.com/openai/v1', model: 'meta-llama/llama-4-scout-17b-16e-instruct', hint: '' },
+            { label: 'Gemini (Compat)', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite', hint: '' },
+            { label: 'Local Ollama', url: 'http://localhost:11434/v1', model: 'llava', hint: 'No key needed' },
+            { label: 'Custom URL', url: '', model: '', hint: 'LM Studio, proxy, self-hosted' }
+        ];
+
+        const GEMINI_MODEL_CHIPS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite'];
+
+        function getDefaultConfig() {
+            return {
+                activeProvider: 'openai',
+                drafts: {
+                    openai: { baseUrl: 'https://openrouter.ai/api/v1', apiKey: '', model: '', batchSize: 1, customHeaders: '' },
+                    gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta', apiKey: '', model: 'gemini-3.5-flash-lite', batchSize: 1, customHeaders: '' },
+                    anthropic: { baseUrl: 'https://api.anthropic.com/v1', apiKey: '', model: 'claude-sonnet-4-6', batchSize: 1, customHeaders: '' }
+                }
+            };
+        }
+
+        function loadConfig() {
+            try {
+                const raw = localStorage.getItem(STORE_KEY_CONFIG);
+                if (!raw) return getDefaultConfig();
+                const parsed = JSON.parse(raw);
+                const def = getDefaultConfig();
+                return {
+                    activeProvider: parsed.activeProvider || 'openai',
+                    drafts: {
+                        openai: { ...def.drafts.openai, ...(parsed.drafts?.openai || {}) },
+                        gemini: { ...def.drafts.gemini, ...(parsed.drafts?.gemini || {}) },
+                        anthropic: { ...def.drafts.anthropic, ...(parsed.drafts?.anthropic || {}) }
+                    }
+                };
+            } catch {
+                return getDefaultConfig();
+            }
+        }
+
+        function persistConfig(cfg) {
+            localStorage.setItem(STORE_KEY_CONFIG, JSON.stringify(cfg));
+        }
+
+        let aiConfig = loadConfig();
+        let currentModalTab = aiConfig.activeProvider;
+
+        // Session State
+        let selectedPdfFile = null;
+        let renderedPages = []; // In-session 2.0x canvases + jpegDataUrl
+        let extractionAbortController = null;
+        let extractionCancelled = false;
+
+        let quizData = null;
+        let userStates = [];
+        let currentQIndex = 0;
+        let totalSecondsLeft = 0;
+        let totalTimeElapsed = 0;
+        let timerInterval = null;
+        let currentReviewFilter = 'all';
+
+        // Crop editor state
+        let cropTargetQIndex = 0;
+        let cropCurrentPageIdx = 0;
+        let isDraggingCrop = false;
+        let cropStart = { x: 0, y: 0 };
+        let cropRect = null;
+        let cropEventsBound = false;
+
+        // -----------------------------------------------------------------
+        // SECURITY: SAFE HTML ESCAPING BEFORE KATEX
+        // -----------------------------------------------------------------
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function renderSafeMath(containerEl, rawText) {
+            if (!containerEl) return;
+            containerEl.innerHTML = escapeHtml(rawText).replace(/\n/g, '<br>');
+            if (window.renderMathInElement) {
+                renderMathInElement(containerEl, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false },
+                        { left: '\\(', right: '\\)', display: false },
+                        { left: '\\[', right: '\\]', display: true }
+                    ],
+                    throwOnError: false
+                });
+            }
+        }
+
+        function isLocalhostUrl(urlStr) {
+            try {
+                const u = new URL(urlStr);
+                return u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '::1';
+            } catch {
+                return false;
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-text').textContent = msg;
+            box.classList.remove('hidden');
+            box.classList.add('flex');
+            setTimeout(() => { box.classList.add('hidden'); box.classList.remove('flex'); }, 3000);
+        }
+
+        // -----------------------------------------------------------------
+        // THEME TOGGLE
+        // -----------------------------------------------------------------
+        function initTheme() {
+            const saved = localStorage.getItem('dpp_arena_theme');
+            const isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            updateThemeIcons(isDark);
+        }
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('dpp_arena_theme', isDark ? 'dark' : 'light');
+            updateThemeIcons(isDark);
+        }
+        function updateThemeIcons(isDark) {
+            const m = document.getElementById('theme-icon-moon');
+            const s = document.getElementById('theme-icon-sun');
+            if (m && s) { m.classList.toggle('hidden', isDark); s.classList.toggle('hidden', !isDark); }
+        }
+
+        // -----------------------------------------------------------------
+        // HEADER API STATUS PILL
+        // -----------------------------------------------------------------
+        function getActiveDraft() {
+            return aiConfig.drafts[aiConfig.activeProvider];
+        }
+
+        function isProviderConfigured(provider, draft) {
+            if (!draft.baseUrl?.trim() || !draft.model?.trim()) return false;
+            if (provider === 'openai' && isLocalhostUrl(draft.baseUrl.trim())) return true;
+            return Boolean(draft.apiKey?.trim());
+        }
+
+        function updateHeaderApiPill() {
+            const pill = document.getElementById('header-api-pill');
+            const dot = document.getElementById('header-api-dot');
+            const label = document.getElementById('header-api-label');
+            const p = aiConfig.activeProvider;
+            const d = getActiveDraft();
+
+            if (isProviderConfigured(p, d)) {
+                const name = p === 'gemini' ? 'Gemini' : p === 'anthropic' ? 'Claude' : (isLocalhostUrl(d.baseUrl) ? 'Local' : 'Custom');
+                pill.className = 'flex items-center gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition cursor-pointer bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 hover:brightness-95';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
+                label.textContent = `${name}: ${d.model}`;
+            } else {
+                pill.className = 'flex items-center gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition cursor-pointer bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:brightness-95';
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0';
+                label.textContent = 'API Not Configured';
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // UNIVERSAL AI API SETTINGS MODAL
+        // -----------------------------------------------------------------
+        function openSettingsModal(inlineMsg = '') {
+            currentModalTab = aiConfig.activeProvider;
+            const promptEl = document.getElementById('settings-inline-prompt');
+            if (inlineMsg) {
+                promptEl.textContent = inlineMsg;
+                promptEl.classList.remove('hidden');
+            } else {
+                promptEl.classList.add('hidden');
+            }
+            document.getElementById('test-conn-result').classList.add('hidden');
+            renderSettingsTab(currentModalTab);
+            const m = document.getElementById('settings-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            lucide.createIcons();
+        }
+        function closeSettingsModal() {
+            const m = document.getElementById('settings-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        function switchProviderTab(tab) {
+            saveDraftForCurrentTab();
+            currentModalTab = tab;
+            renderSettingsTab(tab);
+        }
+
+        function renderSettingsTab(tab) {
+            const activeCls = 'py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs';
+            const idleCls = 'py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+            ['openai', 'gemini', 'anthropic'].forEach(t => {
+                document.getElementById(`prov-tab-${t}`).className = t === tab ? activeCls : idleCls;
+            });
+
+            const draft = aiConfig.drafts[tab];
+            document.getElementById('cfg-base-url').value = draft.baseUrl || '';
+            document.getElementById('cfg-api-key').value = draft.apiKey || '';
+            document.getElementById('cfg-model-id').value = draft.model || '';
+            document.getElementById('cfg-batch-size').value = String(draft.batchSize || 1);
+            document.getElementById('cfg-custom-headers').value = draft.customHeaders || '';
+
+            const presetsEl = document.getElementById('provider-presets-area');
+            const chipsEl = document.getElementById('model-chips-area');
+            const keyHint = document.getElementById('cfg-key-hint');
+
+            if (tab === 'openai') {
+                keyHint.textContent = 'Optional for localhost / 127.0.0.1';
+                presetsEl.innerHTML = `<label class="block text-xs font-semibold text-slate-600 dark:text-slate-400">Endpoint Presets</label>
+                    <div class="flex flex-wrap gap-1.5">${OPENAI_PRESETS.map((p, i) => `
+                        <button type="button" onclick="applyOpenAiPreset(${i})" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-indigo-400 text-[11px] font-semibold cursor-pointer" title="${escapeHtml(p.hint || p.url)}">${escapeHtml(p.label)}</button>
+                    `).join('')}</div>
+                    <p class="text-[11px] text-slate-500">Tip: OpenRouter works with hundreds of vision models from a single key.</p>`;
+                chipsEl.innerHTML = '';
+            } else if (tab === 'gemini') {
+                keyHint.textContent = 'Sent via x-goog-api-key header';
+                presetsEl.innerHTML = '';
+                chipsEl.innerHTML = GEMINI_MODEL_CHIPS.map(m => `
+                    <button type="button" onclick="setModelChip('${m}')" class="px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-mono font-semibold cursor-pointer">${m}</button>
+                `).join('');
+            } else {
+                keyHint.textContent = 'Sent via x-api-key (direct browser CORS enabled)';
+                presetsEl.innerHTML = '';
+                chipsEl.innerHTML = ['claude-sonnet-4-6', 'claude-opus-4-6'].map(m => `
+                    <button type="button" onclick="setModelChip('${m}')" class="px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[11px] font-mono font-semibold cursor-pointer">${m}</button>
+                `).join('');
+            }
+        }
+
+        function applyOpenAiPreset(idx) {
+            const p = OPENAI_PRESETS[idx];
+            if (!p) return;
+            document.getElementById('cfg-base-url').value = p.url;
+            if (p.model) document.getElementById('cfg-model-id').value = p.model;
+            saveDraftForCurrentTab();
+        }
+        function setModelChip(modelId) {
+            document.getElementById('cfg-model-id').value = modelId;
+            saveDraftForCurrentTab();
+        }
+        function toggleCfgKeyVisibility() {
+            const inp = document.getElementById('cfg-api-key');
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+        }
+        function saveDraftForCurrentTab() {
+            aiConfig.drafts[currentModalTab] = {
+                baseUrl: document.getElementById('cfg-base-url').value.trim(),
+                apiKey: document.getElementById('cfg-api-key').value.trim(),
+                model: document.getElementById('cfg-model-id').value.trim(),
+                batchSize: parseInt(document.getElementById('cfg-batch-size').value, 10) || 1,
+                customHeaders: document.getElementById('cfg-custom-headers').value.trim()
+            };
+            persistConfig(aiConfig);
+        }
+        function saveActiveSettings() {
+            saveDraftForCurrentTab();
+            aiConfig.activeProvider = currentModalTab;
+            persistConfig(aiConfig);
+            updateHeaderApiPill();
+            closeSettingsModal();
+            showToast('AI API settings saved locally!');
+        }
+        function clearCurrentSavedKey() {
+            document.getElementById('cfg-api-key').value = '';
+            saveDraftForCurrentTab();
+            updateHeaderApiPill();
+            showToast('Saved API key cleared.');
+        }
+
+        // -----------------------------------------------------------------
+        // UNIVERSAL WIRE FORMAT CALLER (OPENAI / GEMINI / ANTHROPIC)
+        // -----------------------------------------------------------------
+        function parseCustomHeaders(jsonStr) {
+            if (!jsonStr || !jsonStr.trim()) return {};
+            const obj = JSON.parse(jsonStr);
+            if (typeof obj !== 'object' || Array.isArray(obj) || obj === null) {
+                throw new Error('Custom HTTP Headers must be a JSON object.');
+            }
+            return obj;
+        }
+
+        function formatApiError(err, baseUrl) {
+            const msg = String(err?.message || err);
+            let tip = '';
+            if (/Failed to fetch|NetworkError|CORS/i.test(msg)) {
+                tip = `Browser could not reach ${baseUrl}. Check your Base URL, verify the server is running, or note that some custom APIs block direct browser CORS (try OpenRouter or Google Gemini Native).`;
+            } else if (/401|403/.test(msg)) {
+                tip = 'Authentication failed (401/403). Double-check your API key and permissions.';
+            } else if (/404/.test(msg)) {
+                tip = 'Endpoint or model not found (404). Verify Base URL (no trailing slash issues) and exact Model ID.';
+            } else if (/429/.test(msg)) {
+                tip = 'Rate limit / quota exceeded (429). Wait a moment or try 1 page per batch.';
+            }
+            return { msg, tip };
+        }
+
+        async function callUniversalAI({ provider, draft, promptText, imageDataUrls = [], signal = null }) {
+            const baseUrl = (draft.baseUrl || '').replace(/\/+$/, '');
+            const apiKey = (draft.apiKey || '').trim();
+            const model = (draft.model || '').trim();
+            if (!baseUrl) throw new Error('Base URL is required.');
+            if (!model) throw new Error('Model ID is required.');
+            const customHeaders = parseCustomHeaders(draft.customHeaders);
+
+            if (provider === 'openai') {
+                const headers = { 'Content-Type': 'application/json', ...customHeaders };
+                if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+                else if (!isLocalhostUrl(baseUrl)) throw new Error('API Key is required for non-localhost endpoints.');
+
+                const content = [{ type: 'text', text: promptText }];
+                imageDataUrls.forEach(dataUrl => {
+                    content.push({ type: 'image_url', image_url: { url: dataUrl } });
+                });
+
+                const res = await fetch(`${baseUrl}/chat/completions`, {
+                    method: 'POST',
+                    headers,
+                    signal,
+                    body: JSON.stringify({ model, messages: [{ role: 'user', content }] })
+                });
+                const bodyText = await res.text();
+                if (!res.ok) throw new Error(`HTTP ${res.status}: ${bodyText.slice(0, 400)}`);
+                const json = JSON.parse(bodyText);
+                const text = json?.choices?.[0]?.message?.content;
+                if (!text) throw new Error('Empty response from OpenAI-compatible endpoint.');
+                return text;
+            }
+
+            if (provider === 'gemini') {
+                if (!apiKey) throw new Error('Gemini API Key is required.');
+                const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey, ...customHeaders };
+                const parts = [{ text: promptText }];
+                imageDataUrls.forEach(dataUrl => {
+                    const [meta, b64] = dataUrl.split(',');
+                    const mimeType = meta.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+                    parts.push({ inlineData: { mimeType, data: b64 } });
+                });
+
+                // Strictly NO legacy sampling parameters (temperature, topP, topK, frequencyPenalty, presencePenalty)
+                const res = await fetch(`${baseUrl}/models/${encodeURIComponent(model)}:generateContent`, {
+                    method: 'POST',
+                    headers,
+                    signal,
+                    body: JSON.stringify({ contents: [{ role: 'user', parts }] })
+                });
+                const bodyText = await res.text();
+                if (!res.ok) throw new Error(`HTTP ${res.status}: ${bodyText.slice(0, 400)}`);
+                const json = JSON.parse(bodyText);
+                const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) throw new Error('Empty response from Gemini API.');
+                return text;
+            }
+
+            if (provider === 'anthropic') {
+                if (!apiKey) throw new Error('Anthropic API Key is required.');
+                const headers = {
+                    'Content-Type': 'application/json',
+                    'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-dangerous-direct-browser-access': 'true',
+                    ...customHeaders
+                };
+                const content = [];
+                imageDataUrls.forEach(dataUrl => {
+                    const [meta, b64] = dataUrl.split(',');
+                    const media_type = meta.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
+                    content.push({ type: 'image', source: { type: 'base64', media_type, data: b64 } });
+                });
+                content.push({ type: 'text', text: promptText });
+
+                const res = await fetch(`${baseUrl}/messages`, {
+                    method: 'POST',
+                    headers,
+                    signal,
+                    body: JSON.stringify({ model, max_tokens: 4096, messages: [{ role: 'user', content }] })
+                });
+                const bodyText = await res.text();
+                if (!res.ok) throw new Error(`HTTP ${res.status}: ${bodyText.slice(0, 400)}`);
+                const json = JSON.parse(bodyText);
+                const text = (json?.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n');
+                if (!text) throw new Error('Empty response from Anthropic API.');
+                return text;
+            }
+
+            throw new Error(`Unsupported provider: ${provider}`);
+        }
+
+        async function testApiConnection() {
+            saveDraftForCurrentTab();
+            const draft = aiConfig.drafts[currentModalTab];
+            const resBox = document.getElementById('test-conn-result');
+            const btn = document.getElementById('btn-test-conn');
+            btn.disabled = true; btn.textContent = 'Testing...';
+            resBox.classList.remove('hidden');
+            resBox.className = 'rounded-xl p-3 text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+            resBox.textContent = 'Sending minimal live ping...';
+
+            const t0 = performance.now();
+            try {
+                const reply = await callUniversalAI({
+                    provider: currentModalTab,
+                    draft,
+                    promptText: 'Reply with only the word OK.',
+                    imageDataUrls: []
+                });
+                const ms = Math.round(performance.now() - t0);
+                resBox.className = 'rounded-xl p-3 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200';
+                resBox.textContent = `Connected in ${ms} ms! Response: "${reply.trim().slice(0, 60)}"`;
+            } catch (err) {
+                const { msg, tip } = formatApiError(err, draft.baseUrl);
+                resBox.className = 'rounded-xl p-3 text-xs font-medium bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 space-y-1';
+                resBox.innerHTML = `<div class="font-bold">Connection failed: ${escapeHtml(msg)}</div>${tip ? `<div>${escapeHtml(tip)}</div>` : ''}`;
+            } finally {
+                btn.disabled = false; btn.textContent = 'Test Connection';
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // ROBUST JSON PARSER
+        // -----------------------------------------------------------------
+        function parseJsonFromAiText(rawText) {
+            let cleaned = String(rawText || '').trim();
+            // Strip markdown code fences if present
+            cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+            // Attempt direct parse
+            try { return JSON.parse(cleaned); } catch {}
+            // Try extracting outermost array [...]
+            const firstArr = cleaned.indexOf('[');
+            const lastArr = cleaned.lastIndexOf(']');
+            if (firstArr !== -1 && lastArr > firstArr) {
+                try { return JSON.parse(cleaned.slice(firstArr, lastArr + 1)); } catch {}
+            }
+            // Try extracting outermost object {...}
+            const firstObj = cleaned.indexOf('{');
+            const lastObj = cleaned.lastIndexOf('}');
+            if (firstObj !== -1 && lastObj > firstObj) {
+                try {
+                    const obj = JSON.parse(cleaned.slice(firstObj, lastObj + 1));
+                    if (Array.isArray(obj.questions)) return obj.questions;
+                } catch {}
+            }
+            const err = new Error('AI returned non-JSON output. Try a stronger vision model or 1 page per batch.');
+            err.rawSnippet = rawText.slice(0, 800);
+            throw err;
+        }
+
+        // -----------------------------------------------------------------
+        // UPLOAD, PDF.JS 2.0X RENDER & AUTO-CROPPING
+        // -----------------------------------------------------------------
+        function onMarkingPresetChange() {
+            const val = document.getElementById('marking-preset').value;
+            const custom = document.getElementById('custom-marks-wrap');
+            custom.classList.toggle('hidden', val !== 'custom');
+            custom.classList.toggle('flex', val === 'custom');
+        }
+        function getMarkingScheme() {
+            const val = document.getElementById('marking-preset').value;
+            if (val === 'custom') {
+                return {
+                    pos: parseFloat(document.getElementById('input-pos-marks').value) || 4,
+                    neg: parseFloat(document.getElementById('input-neg-marks').value) || 0
+                };
+            }
+            const [p, n] = val.split(',').map(Number);
+            return { pos: p, neg: n };
+        }
+
+        function setupDragAndDrop() {
+            const dz = document.getElementById('dropzone');
+            if (!dz) return;
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
+                dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
+            });
+            dz.addEventListener('drop', e => {
+                if (e.dataTransfer.files?.[0]) selectPdfFile(e.dataTransfer.files[0]);
+            });
+        }
+        function handleFileSelect(e) {
+            if (e.target.files?.[0]) selectPdfFile(e.target.files[0]);
+        }
+        function selectPdfFile(file) {
+            hideUploadError();
+            if (file.type !== 'application/pdf') return showUploadError('Please upload a valid PDF file (.pdf).');
+            if (file.size > 25 * 1024 * 1024) return showUploadError('PDF exceeds 25 MB limit.');
+            selectedPdfFile = file;
+            document.getElementById('file-label-title').textContent = `Selected: ${file.name}`;
+            document.getElementById('file-label-sub').textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB • Ready for 2.0× scanning & auto-cropping`;
+            const titleEl = document.getElementById('input-test-title');
+            if (!titleEl.value.trim()) titleEl.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
+        }
+
+        function showUploadError(msg, tip = '', raw = '') {
+            document.getElementById('upload-error-text').textContent = msg;
+            const tipEl = document.getElementById('upload-error-tip');
+            tipEl.textContent = tip;
+            tipEl.classList.toggle('hidden', !tip);
+            const rawEl = document.getElementById('upload-error-raw');
+            rawEl.textContent = raw;
+            rawEl.classList.toggle('hidden', !raw);
+            document.getElementById('upload-error').classList.remove('hidden');
+        }
+        function hideUploadError() { document.getElementById('upload-error').classList.add('hidden'); }
+
+        async function renderPdfPages(file) {
+            const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+            const pages = [];
+            const thumbBox = document.getElementById('progress-thumbnails');
+            thumbBox.innerHTML = '';
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                if (extractionCancelled) throw new Error('Cancelled by user.');
+                document.getElementById('progress-title').textContent = `Rendering page ${i} of ${pdf.numPages}...`;
+                document.getElementById('progress-bar').style.width = `${Math.round((i / pdf.numPages) * 30)}%`;
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 2.0 });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                pages.push({ pageIndex: i - 1, canvas, jpegDataUrl, width: canvas.width, height: canvas.height });
+
+                const thumb = document.createElement('img');
+                thumb.src = jpegDataUrl;
+                thumb.className = 'h-16 w-auto rounded border border-indigo-200 dark:border-indigo-800 shrink-0 bg-white';
+                thumbBox.appendChild(thumb);
+            }
+            return pages;
+        }
+
+        function cropDiagramFromPage(pageObj, bbox, padPct = 0.025) {
+            if (!pageObj || !Array.isArray(bbox) || bbox.length !== 4) return null;
+            const [ymin, xmin, ymax, xmax] = bbox.map(Number);
+            if ([ymin, xmin, ymax, xmax].some(Number.isNaN) || ymax <= ymin || xmax <= xmin) return null;
+            const padX = Math.round(pageObj.width * padPct);
+            const padY = Math.round(pageObj.height * padPct);
+            const sx = Math.max(0, Math.floor((xmin / 1000) * pageObj.width) - padX);
+            const sy = Math.max(0, Math.floor((ymin / 1000) * pageObj.height) - padY);
+            const ex = Math.min(pageObj.width, Math.ceil((xmax / 1000) * pageObj.width) + padX);
+            const ey = Math.min(pageObj.height, Math.ceil((ymax / 1000) * pageObj.height) + padY);
+            const cw = ex - sx, ch = ey - sy;
+            if (cw < 24 || ch < 24) return null;
+            const out = document.createElement('canvas');
+            out.width = cw; out.height = ch;
+            const ctx = out.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(pageObj.canvas, sx, sy, cw, ch, 0, 0, cw, ch);
+            return out.toDataURL('image/png');
+        }
+
+        function cancelExtraction() {
+            extractionCancelled = true;
+            if (extractionAbortController) extractionAbortController.abort();
+        }
+
+        async function startPdfExtraction() {
+            hideUploadError();
+            if (!selectedPdfFile) return showUploadError('Please select a DPP PDF file first.');
+            const draft = getActiveDraft();
+            if (!isProviderConfigured(aiConfig.activeProvider, draft)) {
+                openSettingsModal('Please configure an AI API provider, Base URL, Key (optional for localhost), and Model ID before extracting.');
+                return;
+            }
+
+            const includeSolutions = document.getElementById('toggle-include-solutions').checked;
+            const batchSize = Math.max(1, Math.min(2, draft.batchSize || 1));
+            extractionCancelled = false;
+            extractionAbortController = new AbortController();
+
+            const btn = document.getElementById('btn-extract-pdf');
+            const panel = document.getElementById('extraction-progress-panel');
+            btn.disabled = true; btn.classList.add('opacity-60');
+            panel.classList.remove('hidden');
+            document.getElementById('progress-provider-label').textContent = `Provider: ${aiConfig.activeProvider} / ${draft.model}`;
+
+            try {
+                renderedPages = await renderPdfPages(selectedPdfFile);
+                const allQuestions = [];
+                const totalBatches = Math.ceil(renderedPages.length / batchSize);
+
+                for (let b = 0; b < totalBatches; b++) {
+                    if (extractionCancelled) throw new Error('Cancelled by user.');
+                    const startIdx = b * batchSize;
+                    const batchPages = renderedPages.slice(startIdx, startIdx + batchSize);
+                    const pct = 30 + Math.round(((b + 1) / totalBatches) * 65);
+                    document.getElementById('progress-title').textContent = `Extracting batch ${b + 1} of ${totalBatches}...`;
+                    document.getElementById('progress-sub').textContent = `Scanning page(s) ${batchPages.map(p => p.pageIndex + 1).join(', ')}`;
+                    document.getElementById('progress-batch-label').textContent = `${b + 1} / ${totalBatches}`;
+                    document.getElementById('progress-bar').style.width = `${pct}%`;
+
+                    const prompt = `Extract EVERY multiple-choice question (MCQ) visible in these ${batchPages.length} PDF page image(s).
+Return ONLY a strict JSON array (no markdown fences, no prose) where each item has:
+{
+  "q_no": 1,
+  "question": "Exact question text with LaTeX math in $...$ or $$...$$",
+  "options": {"A": "...", "B": "...", "C": "...", "D": "..."},
+  "correct_option": "A" | "B" | "C" | "D" | null,
+  "solution": ${includeSolutions ? '"Concise step-by-step explanation with LaTeX"' : '""'},
+  "subject_tag": "Physics | Chemistry | Maths | Biology",
+  "topic_tag": "Specific chapter/topic",
+  "difficulty": "Easy" | "Medium" | "Hard",
+  "has_diagram": true | false,
+  "page_index": 0,
+  "diagram_bbox": [ymin, xmin, ymax, xmax]
+}
+IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) provided in this batch. If has_diagram is true, diagram_bbox MUST be normalized 0-1000 coordinates tightly wrapping ONLY the figure/graph/circuit.`;
+
+                    const rawReply = await callUniversalAI({
+                        provider: aiConfig.activeProvider,
+                        draft,
+                        promptText: prompt,
+                        imageDataUrls: batchPages.map(p => p.jpegDataUrl),
+                        signal: extractionAbortController.signal
+                    });
+
+                    const parsed = parseJsonFromAiText(rawReply);
+                    const arr = Array.isArray(parsed) ? parsed : (parsed.questions || []);
+                    arr.forEach(q => {
+                        const relIdx = Math.max(0, Math.min(batchPages.length - 1, Number(q.page_index) || 0));
+                        const globalPage = batchPages[relIdx];
+                        let diagramUrl = null;
+                        if (q.has_diagram && q.diagram_bbox && globalPage) {
+                            diagramUrl = cropDiagramFromPage(globalPage, q.diagram_bbox, 0.025);
+                        }
+                        allQuestions.push({
+                            q_no: allQuestions.length + 1,
+                            question: q.question || '',
+                            options: q.options || { A: '', B: '', C: '', D: '' },
+                            correct_option: ['A', 'B', 'C', 'D'].includes(String(q.correct_option).toUpperCase()) ? String(q.correct_option).toUpperCase() : null,
+                            solution: q.solution || '',
+                            subject_tag: q.subject_tag || 'General',
+                            topic_tag: q.topic_tag || '',
+                            difficulty: q.difficulty || 'Medium',
+                            has_diagram: Boolean(diagramUrl),
+                            page_index: globalPage.pageIndex,
+                            diagram_data_url: diagramUrl
+                        });
+                    });
+                }
+
+                if (allQuestions.length === 0) throw new Error('No MCQ questions were detected in this PDF.');
+                const { pos, neg } = getMarkingScheme();
+                const quiz = {
+                    id: `quiz_${Date.now()}`,
+                    title: document.getElementById('input-test-title').value.trim() || selectedPdfFile.name.replace(/\.pdf$/i, ''),
+                    duration_minutes: parseInt(document.getElementById('input-duration').value, 10) || 45,
+                    pos_marks: pos,
+                    neg_marks: neg,
+                    created_at: Date.now(),
+                    questions: allQuestions
+                };
+
+                await saveQuizToLibrary(quiz);
+                startCBTTest(quiz);
+                showToast(`Extracted ${allQuestions.length} questions!`);
+            } catch (err) {
+                const { msg, tip } = formatApiError(err, draft.baseUrl);
+                showUploadError(msg, tip, err.rawSnippet || '');
+            } finally {
+                btn.disabled = false; btn.classList.remove('opacity-60');
+                panel.classList.add('hidden');
+                extractionAbortController = null;
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // INDEXEDDB LOCAL LIBRARY (WITH LOCALSTORAGE FALLBACK)
+        // -----------------------------------------------------------------
+        function openLibraryDB() {
+            return new Promise((resolve, reject) => {
+                if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = e => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE, { keyPath: 'id' });
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function saveQuizToLibrary(quiz) {
+            try {
+                const db = await openLibraryDB();
+                await new Promise((res, rej) => {
+                    const tx = db.transaction(DB_STORE, 'readwrite');
+                    tx.objectStore(DB_STORE).put(quiz);
+                    tx.oncomplete = () => res();
+                    tx.onerror = () => rej(tx.error);
+                });
+            } catch {
+                try {
+                    const arr = JSON.parse(localStorage.getItem('dpp_arena_lib_fb') || '[]').filter(x => x.id !== quiz.id);
+                    arr.unshift(quiz);
+                    localStorage.setItem('dpp_arena_lib_fb', JSON.stringify(arr.slice(0, 12)));
+                } catch {}
+            }
+            renderLibrary();
+        }
+
+        async function getLibraryQuizzes() {
+            try {
+                const db = await openLibraryDB();
+                return await new Promise((res, rej) => {
+                    const tx = db.transaction(DB_STORE, 'readonly');
+                    const req = tx.objectStore(DB_STORE).getAll();
+                    req.onsuccess = () => res((req.result || []).sort((a, b) => (b.created_at || 0) - (a.created_at || 0)));
+                    req.onerror = () => rej(req.error);
+                });
+            } catch {
+                try { return JSON.parse(localStorage.getItem('dpp_arena_lib_fb') || '[]'); } catch { return []; }
+            }
+        }
+
+        async function deleteLibraryQuiz(id) {
+            try {
+                const db = await openLibraryDB();
+                await new Promise((res, rej) => {
+                    const tx = db.transaction(DB_STORE, 'readwrite');
+                    tx.objectStore(DB_STORE).delete(id);
+                    tx.oncomplete = () => res();
+                    tx.onerror = () => rej(tx.error);
+                });
+            } catch {
+                const arr = JSON.parse(localStorage.getItem('dpp_arena_lib_fb') || '[]').filter(x => x.id !== id);
+                localStorage.setItem('dpp_arena_lib_fb', JSON.stringify(arr));
+            }
+            renderLibrary();
+            showToast('Deleted from library.');
+        }
+
+        async function renderLibrary() {
+            const listEl = document.getElementById('library-list');
+            const items = await getLibraryQuizzes();
+            document.getElementById('library-count-badge').textContent = items.length;
+            if (!items.length) {
+                listEl.innerHTML = `<div class="col-span-full text-center py-8 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">No saved quizzes yet. Upload a PDF or click "Try Sample DPP (5 Qs)" to get started.</div>`;
+                return;
+            }
+            listEl.innerHTML = items.map(q => {
+                const subjects = [...new Set(q.questions.map(i => i.subject_tag).filter(Boolean))].slice(0, 2).join(', ') || 'Mixed';
+                return `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-sm truncate">${escapeHtml(q.title)}</h3>
+                        <p class="text-xs text-slate-500 mt-1">${q.questions.length} Qs • ${escapeHtml(subjects)} • ${new Date(q.created_at || Date.now()).toLocaleDateString()}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="startLibraryQuiz('${escapeHtml(q.id)}')" class="flex-1 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 text-xs font-semibold cursor-pointer">Start / Retake</button>
+                        <button onclick="exportLibraryQuiz('${escapeHtml(q.id)}')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer" title="Export JSON"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="deleteLibraryQuiz('${escapeHtml(q.id)}')" class="px-2.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                </div>`;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        async function startLibraryQuiz(id) {
+            const q = (await getLibraryQuizzes()).find(x => x.id === id);
+            if (q) { renderedPages = []; startCBTTest(q); }
+        }
+        async function exportLibraryQuiz(id) {
+            const q = (await getLibraryQuizzes()).find(x => x.id === id);
+            if (q) downloadJsonObj(q);
+        }
+        function exportCurrentQuizJSON() { if (quizData) downloadJsonObj(quizData); }
+        function downloadJsonObj(obj) {
+            const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${(obj.title || 'dpp_quiz').replace(/[^a-z0-9-_]+/gi, '_').toLowerCase()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Exported quiz JSON!');
+        }
+        function importQuizJSON(e) {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            const reader = new FileReader();
+            reader.onload = async ev => {
+                try {
+                    const obj = JSON.parse(ev.target.result);
+                    const normalized = normalizeImportedQuiz(obj, f.name.replace(/\.json$/i, ''));
+                    await saveQuizToLibrary(normalized);
+                    renderedPages = [];
+                    startCBTTest(normalized);
+                    showToast('Imported quiz offline!');
+                } catch (err) {
+                    showUploadError('Invalid JSON file: ' + err.message);
+                }
+            };
+            reader.readAsText(f);
+            e.target.value = '';
+        }
+        function normalizeImportedQuiz(obj, fallbackTitle) {
+            const questions = Array.isArray(obj) ? obj : (obj.questions || []);
+            if (!questions.length) throw new Error('No questions found in JSON.');
+            return {
+                id: obj.id || `quiz_${Date.now()}`,
+                title: obj.title || obj.test_title || fallbackTitle || 'Imported Quiz',
+                duration_minutes: obj.duration_minutes || 45,
+                pos_marks: obj.pos_marks ?? 4,
+                neg_marks: obj.neg_marks ?? 1,
+                created_at: Date.now(),
+                questions: questions.map((q, idx) => ({
+                    q_no: q.q_no || idx + 1,
+                    question: q.question || q.question_html || '',
+                    options: q.options || { A: '', B: '', C: '', D: '' },
+                    correct_option: q.correct_option || null,
+                    solution: q.solution || q.solution_html || '',
+                    subject_tag: q.subject_tag || 'General',
+                    topic_tag: q.topic_tag || '',
+                    difficulty: q.difficulty || 'Medium',
+                    has_diagram: Boolean(q.diagram_data_url),
+                    page_index: q.page_index ?? 0,
+                    diagram_data_url: q.diagram_data_url || null
+                }))
+            };
+        }
+
+        // Paste Raw Text / JSON Modal
+        function openPasteModal() {
+            document.getElementById('paste-error').classList.add('hidden');
+            const m = document.getElementById('paste-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closePasteModal() {
+            const m = document.getElementById('paste-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        async function processPastedInput() {
+            const raw = document.getElementById('paste-input').value.trim();
+            const errEl = document.getElementById('paste-error');
+            errEl.classList.add('hidden');
+            if (!raw) { errEl.textContent = 'Please paste JSON or MCQ text first.'; errEl.classList.remove('hidden'); return; }
+            try {
+                const parsed = JSON.parse(raw);
+                const quiz = normalizeImportedQuiz(parsed, 'Pasted JSON Quiz');
+                await saveQuizToLibrary(quiz);
+                closePasteModal();
+                renderedPages = [];
+                startCBTTest(quiz);
+                showToast('Loaded JSON quiz offline!');
+                return;
+            } catch {}
+
+            // Treat as raw text → needs AI API
+            const draft = getActiveDraft();
+            if (!isProviderConfigured(aiConfig.activeProvider, draft)) {
+                closePasteModal();
+                openSettingsModal('Configure an AI API provider first to convert raw pasted text into a quiz.');
+                return;
+            }
+            try {
+                errEl.textContent = 'Converting raw text with AI...';
+                errEl.className = 'text-xs text-indigo-600 font-semibold';
+                errEl.classList.remove('hidden');
+                const reply = await callUniversalAI({
+                    provider: aiConfig.activeProvider,
+                    draft,
+                    promptText: `Convert these MCQs into a strict JSON array with fields: q_no, question (LaTeX $...$), options ({"A":"","B":"","C":"","D":""}), correct_option ("A"|"B"|"C"|"D"|null), solution (""), subject_tag, topic_tag, difficulty ("Easy"|"Medium"|"Hard"). Return ONLY JSON.\n\n${raw}`
+                });
+                const arr = parseJsonFromAiText(reply);
+                const { pos, neg } = getMarkingScheme();
+                const quiz = normalizeImportedQuiz({ title: 'Pasted Text Quiz', duration_minutes: 30, pos_marks: pos, neg_marks: neg, questions: arr }, 'Pasted Quiz');
+                await saveQuizToLibrary(quiz);
+                closePasteModal();
+                startCBTTest(quiz);
+            } catch (e) {
+                errEl.className = 'text-xs text-rose-600 font-semibold';
+                errEl.textContent = e.message;
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        // Offline Sample DPP (5 Qs, Zero API Key)
+        async function loadSampleDPP() {
+            const svgCircuit = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="380" height="170" viewBox="0 0 380 170"><rect width="380" height="170" fill="#fff"/><polyline points="50,130 50,40 130,40" fill="none" stroke="#1e293b" stroke-width="2.5"/><polyline points="130,40 140,26 155,54 170,26 185,54 200,26 210,40" fill="none" stroke="#4f46e5" stroke-width="2.5"/><text x="170" y="18" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle">R₁ = 4 Ω</text><polyline points="210,40 330,40 330,130 205,130" fill="none" stroke="#1e293b" stroke-width="2.5"/><polyline points="330,65 316,75 344,87 316,99 344,111 330,121" fill="none" stroke="#4f46e5" stroke-width="2.5"/><text x="305" y="96" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="end">R₂ = 2 Ω</text><line x1="50" y1="130" x2="165" y2="130" stroke="#1e293b" stroke-width="2.5"/><line x1="165" y1="112" x2="165" y2="148" stroke="#1e293b" stroke-width="3"/><line x1="180" y1="120" x2="180" y2="140" stroke="#1e293b" stroke-width="4.5"/><line x1="180" y1="130" x2="205" y2="130" stroke="#1e293b" stroke-width="2.5"/><text x="172" y="164" font-family="sans-serif" font-size="13" font-weight="700" fill="#dc2626" text-anchor="middle">12 V</text></svg>`);
+            const sample = {
+                id: 'sample_dpp_offline',
+                title: 'Sample DPP 01 (Physics / Chem / Maths / Bio)',
+                duration_minutes: 15,
+                pos_marks: 4,
+                neg_marks: 1,
+                created_at: Date.now(),
+                questions: [
+                    { q_no: 1, question: 'In the circuit shown below, find the steady-state current $I$ supplied by the $12\\text{ V}$ ideal battery.', options: { A: '$1\\text{ A}$', B: '$2\\text{ A}$', C: '$3\\text{ A}$', D: '$6\\text{ A}$' }, correct_option: 'B', solution: 'Total series resistance $R_{\\text{eq}} = 4 + 2 = 6\\,\\Omega$. By Ohm\'s law, $I = 12/6 = 2\\text{ A}$.', subject_tag: 'Physics', topic_tag: 'Current Electricity', difficulty: 'Easy', has_diagram: true, diagram_data_url: svgCircuit },
+                    { q_no: 2, question: 'Evaluate $\\frac{d}{dx}(\\sin x^2)$ at $x = \\sqrt{\\pi}$.', options: { A: '$0$', B: '$-2\\sqrt{\\pi}$', C: '$2\\sqrt{\\pi}$', D: '$-1$' }, correct_option: 'B', solution: 'By chain rule, $2x\\cos(x^2)$. At $x=\\sqrt{\\pi}$, $2\\sqrt{\\pi}\\cos(\\pi) = -2\\sqrt{\\pi}$.', subject_tag: 'Maths', topic_tag: 'Calculus', difficulty: 'Medium', has_diagram: false, diagram_data_url: null },
+                    { q_no: 3, question: 'For a gaseous reaction with $\\Delta n_g = 0$, the relation between $K_p$ and $K_c$ is:', options: { A: '$K_p = K_c$', B: '$K_p = K_c(RT)$', C: '$K_p = K_c/(RT)$', D: '$K_p = \\sqrt{K_c}$' }, correct_option: 'A', solution: 'Since $K_p = K_c(RT)^{\\Delta n_g}$ and $\\Delta n_g = 0$, $K_p = K_c$.', subject_tag: 'Chemistry', topic_tag: 'Equilibrium', difficulty: 'Easy', has_diagram: false, diagram_data_url: null },
+                    { q_no: 4, question: 'Which organelle is responsible for producing most of the cell\'s ATP via oxidative phosphorylation?', options: { A: 'Golgi apparatus', B: 'Mitochondria', C: 'Ribosome', D: 'Lysosome' }, correct_option: 'B', solution: 'Mitochondria are the powerhouse of eukaryotic cells, synthesizing ATP via the electron transport chain.', subject_tag: 'Biology', topic_tag: 'Cell Biology', difficulty: 'Easy', has_diagram: false, diagram_data_url: null },
+                    { q_no: 5, question: 'If $\\vec{A} = 2\\hat{i} + 3\\hat{j} - \\hat{k}$ and $\\vec{B} = 4\\hat{i} - 2\\hat{j} + 2\\hat{k}$, find $\\vec{A}\\cdot\\vec{B}$.', options: { A: '$0$', B: '$4$', C: '$12$', D: '$-2$' }, correct_option: 'A', solution: '$(2)(4)+(3)(-2)+(-1)(2) = 8-6-2 = 0$.', subject_tag: 'Maths', topic_tag: 'Vectors', difficulty: 'Hard', has_diagram: false, diagram_data_url: null }
+                ]
+            };
+            renderedPages = [];
+            await saveQuizToLibrary(sample);
+            startCBTTest(sample);
+        }
+
+        // -----------------------------------------------------------------
+        // 3-ZONE CBT TEST ENGINE & AUTO-BACKUP
+        // -----------------------------------------------------------------
+        function backupActiveAttempt() {
+            if (!quizData) return;
+            try {
+                localStorage.setItem(STORE_KEY_ATTEMPT, JSON.stringify({
+                    quizData, userStates, currentQIndex, totalSecondsLeft, totalTimeElapsed
+                }));
+            } catch {}
+        }
+        function checkSavedAttempt() {
+            try {
+                const raw = localStorage.getItem(STORE_KEY_ATTEMPT);
+                if (!raw) return;
+                const s = JSON.parse(raw);
+                if (s?.quizData?.questions?.length) {
+                    document.getElementById('resume-attempt-title').textContent = `Resume: ${s.quizData.title}`;
+                    document.getElementById('resume-attempt-meta').textContent = `${s.quizData.questions.length} Qs • ${formatHMS(s.totalSecondsLeft)} remaining`;
+                    document.getElementById('resume-attempt-banner').classList.remove('hidden');
+                }
+            } catch {}
+        }
+        function resumeSavedAttempt() {
+            const s = JSON.parse(localStorage.getItem(STORE_KEY_ATTEMPT) || 'null');
+            if (!s) return;
+            document.getElementById('resume-attempt-banner').classList.add('hidden');
+            startCBTTest(s.quizData, s);
+        }
+        function discardSavedAttempt() {
+            localStorage.removeItem(STORE_KEY_ATTEMPT);
+            document.getElementById('resume-attempt-banner').classList.add('hidden');
+        }
+
+        function startCBTTest(data, restoreState = null) {
+            quizData = data;
+            if (restoreState) {
+                userStates = restoreState.userStates;
+                currentQIndex = restoreState.currentQIndex || 0;
+                totalSecondsLeft = restoreState.totalSecondsLeft;
+                totalTimeElapsed = restoreState.totalTimeElapsed || 0;
+            } else {
+                currentQIndex = 0;
+                totalSecondsLeft = (data.duration_minutes || 45) * 60;
+                totalTimeElapsed = 0;
+                userStates = data.questions.map(() => ({ selectedOption: null, status: 'not-visited', timeSpent: 0 }));
+                userStates[0].status = 'not-answered';
+            }
+
+            document.getElementById('view-upload').classList.add('hidden');
+            document.getElementById('view-results').classList.add('hidden');
+            document.getElementById('view-test').classList.remove('hidden');
+
+            document.getElementById('cbt-test-title').textContent = quizData.title;
+            document.getElementById('cbt-total-q-badge').textContent = `${quizData.questions.length} Qs`;
+            const markStr = `+${quizData.pos_marks} / -${quizData.neg_marks}`;
+            document.getElementById('cbt-marking-header').textContent = markStr;
+            document.getElementById('q-marking-badge').textContent = markStr;
+
+            renderPalette();
+            renderQuestion(currentQIndex);
+            startTimers();
+            lucide.createIcons();
+        }
+
+        function formatHMS(sec) {
+            const s = Math.max(0, sec);
+            const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+        function formatMS(sec) {
+            const s = Math.max(0, sec);
+            return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+        }
+        function startTimers() {
+            if (timerInterval) clearInterval(timerInterval);
+            updateTimerUI();
+            timerInterval = setInterval(() => {
+                totalSecondsLeft--; totalTimeElapsed++;
+                if (userStates[currentQIndex]) userStates[currentQIndex].timeSpent++;
+                updateTimerUI();
+                if (totalTimeElapsed % 5 === 0) backupActiveAttempt();
+                if (totalSecondsLeft <= 0) { clearInterval(timerInterval); submitTest(); }
+            }, 1000);
+        }
+        function updateTimerUI() {
+            document.getElementById('cbt-timer-display').textContent = formatHMS(totalSecondsLeft);
+            const box = document.getElementById('timer-box');
+            box.classList.toggle('bg-rose-600', totalSecondsLeft <= 300);
+            box.classList.toggle('animate-pulse', totalSecondsLeft <= 300);
+            box.classList.toggle('bg-slate-900', totalSecondsLeft > 300);
+            document.getElementById('q-individual-timer').textContent = formatMS(userStates[currentQIndex]?.timeSpent || 0);
+        }
+
+        function renderQuestion(idx) {
+            currentQIndex = idx;
+            const q = quizData.questions[idx];
+            const st = userStates[idx];
+            if (st.status === 'not-visited') st.status = 'not-answered';
+
+            document.getElementById('q-number-label').textContent = `Question ${idx + 1} of ${quizData.questions.length}`;
+            document.getElementById('btn-prev-q').disabled = idx === 0;
+            document.getElementById('q-individual-timer').textContent = formatMS(st.timeSpent);
+
+            const sub = document.getElementById('q-subject-badge');
+            if (q.subject_tag) { sub.textContent = q.subject_tag; sub.classList.remove('hidden'); } else sub.classList.add('hidden');
+            const diff = document.getElementById('q-diff-badge');
+            if (q.difficulty) {
+                const d = q.difficulty.toLowerCase();
+                diff.textContent = q.difficulty;
+                diff.className = `text-[11px] px-2 py-0.5 rounded-full font-semibold ${d === 'easy' ? 'bg-emerald-100 text-emerald-700' : d === 'hard' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`;
+                diff.classList.remove('hidden');
+            } else diff.classList.add('hidden');
+
+            renderSafeMath(document.getElementById('q-stem-text'), q.question);
+
+            const hasSessionPdf = renderedPages.length > 0;
+            const diagCont = document.getElementById('q-diagram-container');
+            const diagImg = document.getElementById('q-diagram-img');
+            if (q.diagram_data_url) {
+                diagImg.src = q.diagram_data_url;
+                diagCont.classList.remove('hidden');
+                document.getElementById('q-diagram-recrop-btn').classList.toggle('hidden', !hasSessionPdf);
+                document.getElementById('btn-add-diagram-manual').classList.add('hidden');
+            } else {
+                diagImg.src = '';
+                diagCont.classList.add('hidden');
+                document.getElementById('btn-add-diagram-manual').classList.toggle('hidden', !hasSessionPdf);
+            }
+
+            const optsEl = document.getElementById('q-options-list');
+            optsEl.innerHTML = '';
+            ['A', 'B', 'C', 'D'].forEach(key => {
+                const text = q.options?.[key];
+                if (text === undefined || text === null) return;
+                const isSel = st.selectedOption === key;
+                const card = document.createElement('div');
+                card.onclick = () => { userStates[currentQIndex].selectedOption = key; backupActiveAttempt(); renderQuestion(currentQIndex); };
+                card.className = `p-4 rounded-xl border-2 transition cursor-pointer flex items-center gap-4 ${isSel ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 bg-white dark:bg-slate-800/40'}`;
+                const badge = document.createElement('div');
+                badge.className = `w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${isSel ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`;
+                badge.textContent = key;
+                const body = document.createElement('div');
+                body.className = 'text-sm sm:text-base font-medium flex-1';
+                renderSafeMath(body, text);
+                card.appendChild(badge);
+                card.appendChild(body);
+                optsEl.appendChild(card);
+            });
+
+            document.getElementById('question-scroll-container').scrollTop = 0;
+            renderPalette();
+            lucide.createIcons();
+        }
+
+        function removeDiagram(qIdx) {
+            if (!quizData?.questions[qIdx]) return;
+            quizData.questions[qIdx].diagram_data_url = null;
+            quizData.questions[qIdx].has_diagram = false;
+            saveQuizToLibrary(quizData);
+            if (!document.getElementById('view-test').classList.contains('hidden')) renderQuestion(currentQIndex);
+            else filterSolutions(currentReviewFilter);
+        }
+        function clearCurrentResponse() {
+            userStates[currentQIndex].selectedOption = null;
+            userStates[currentQIndex].status = 'not-answered';
+            backupActiveAttempt(); renderQuestion(currentQIndex);
+        }
+        function saveAndNext() {
+            const st = userStates[currentQIndex];
+            st.status = st.selectedOption ? 'answered' : 'not-answered';
+            backupActiveAttempt();
+            if (currentQIndex < quizData.questions.length - 1) renderQuestion(currentQIndex + 1);
+            else renderPalette();
+        }
+        function markForReviewAndNext() {
+            const st = userStates[currentQIndex];
+            st.status = st.selectedOption ? 'answered-marked' : 'marked';
+            backupActiveAttempt();
+            if (currentQIndex < quizData.questions.length - 1) renderQuestion(currentQIndex + 1);
+            else renderPalette();
+        }
+        function navigateQuestion(idx) {
+            if (idx < 0 || idx >= quizData.questions.length) return;
+            renderQuestion(idx);
+            if (window.innerWidth < 1024 && !document.getElementById('palette-sidebar').classList.contains('translate-x-full')) toggleMobilePalette();
+        }
+        function renderPalette() {
+            const grid = document.getElementById('palette-grid');
+            grid.innerHTML = '';
+            const counts = { answered: 0, 'not-answered': 0, 'not-visited': 0, marked: 0, 'answered-marked': 0 };
+            userStates.forEach((st, i) => {
+                counts[st.status]++;
+                const btn = document.createElement('button');
+                btn.onclick = () => navigateQuestion(i);
+                btn.className = `palette-btn h-10 w-full font-bold text-xs flex items-center justify-center cursor-pointer status-${st.status} ${i === currentQIndex ? 'active-q' : ''}`;
+                btn.textContent = i + 1;
+                grid.appendChild(btn);
+            });
+            document.getElementById('count-answered').textContent = counts.answered;
+            document.getElementById('count-not-answered').textContent = counts['not-answered'];
+            document.getElementById('count-not-visited').textContent = counts['not-visited'];
+            document.getElementById('count-marked').textContent = counts.marked;
+            document.getElementById('count-answered-marked').textContent = counts['answered-marked'];
+            document.getElementById('palette-progress-text').textContent = `${counts.answered + counts['answered-marked']} / ${quizData.questions.length}`;
+        }
+        function toggleMobilePalette() {
+            document.getElementById('palette-sidebar').classList.toggle('translate-x-full');
+            document.getElementById('mobile-palette-backdrop').classList.toggle('hidden');
+        }
+
+        // -----------------------------------------------------------------
+        // ZOOM LIGHTBOX & MANUAL DRAG-TO-CROP EDITOR
+        // -----------------------------------------------------------------
+        function openZoomModal(src) {
+            if (!src) return;
+            document.getElementById('zoom-modal-img').src = src;
+            const m = document.getElementById('zoom-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeZoomModal() {
+            const m = document.getElementById('zoom-modal'); m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        function openCropEditorModal(qIdx) {
+            if (!renderedPages.length) return showToast('Original PDF pages are only kept during the active upload session.');
+            cropTargetQIndex = qIdx;
+            document.getElementById('crop-q-label').textContent = `Q.${qIdx + 1}`;
+            const sel = document.getElementById('crop-page-select');
+            sel.innerHTML = renderedPages.map((p, i) => `<option value="${i}">Page ${i + 1}</option>`).join('');
+            cropCurrentPageIdx = Math.min(renderedPages.length - 1, Math.max(0, quizData.questions[qIdx].page_index || 0));
+            sel.value = cropCurrentPageIdx;
+            loadCropEditorPage(cropCurrentPageIdx);
+            const m = document.getElementById('crop-editor-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+            setupCropCanvasEvents();
+        }
+        function closeCropEditorModal() {
+            const m = document.getElementById('crop-editor-modal'); m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        function loadCropEditorPage(idx) {
+            cropCurrentPageIdx = idx;
+            const p = renderedPages[idx]; if (!p) return;
+            const canvas = document.getElementById('crop-editor-canvas');
+            const scale = Math.min(1, 780 / p.width);
+            canvas.width = Math.round(p.width * scale); canvas.height = Math.round(p.height * scale);
+            canvas.getContext('2d').drawImage(p.canvas, 0, 0, canvas.width, canvas.height);
+            cropRect = null;
+            document.getElementById('crop-selection-rect').classList.add('hidden');
+        }
+        function setupCropCanvasEvents() {
+            if (cropEventsBound) return; cropEventsBound = true;
+            const container = document.getElementById('crop-canvas-container');
+            const selBox = document.getElementById('crop-selection-rect');
+            const getPt = e => {
+                const r = container.getBoundingClientRect();
+                const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: Math.max(0, Math.min(r.width, cx - r.left)), y: Math.max(0, Math.min(r.height, cy - r.top)) };
+            };
+            const onStart = e => { isDraggingCrop = true; cropStart = getPt(e); cropRect = { x: cropStart.x, y: cropStart.y, w: 0, h: 0 }; selBox.classList.remove('hidden'); };
+            const onMove = e => {
+                if (!isDraggingCrop) return; e.preventDefault();
+                const p = getPt(e);
+                cropRect = { x: Math.min(cropStart.x, p.x), y: Math.min(cropStart.y, p.y), w: Math.abs(p.x - cropStart.x), h: Math.abs(p.y - cropStart.y) };
+                selBox.style.left = `${cropRect.x}px`; selBox.style.top = `${cropRect.y}px`;
+                selBox.style.width = `${cropRect.w}px`; selBox.style.height = `${cropRect.h}px`;
+                document.getElementById('crop-coords-readout').textContent = `${Math.round(cropRect.w)} × ${Math.round(cropRect.h)} px`;
+            };
+            const onEnd = () => { isDraggingCrop = false; };
+            container.addEventListener('mousedown', onStart); window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onEnd);
+            container.addEventListener('touchstart', onStart, { passive: false }); window.addEventListener('touchmove', onMove, { passive: false }); window.addEventListener('touchend', onEnd);
+        }
+        function applyManualCrop() {
+            if (!cropRect || cropRect.w < 12 || cropRect.h < 12) return showToast('Drag a rectangle around the diagram first.');
+            const p = renderedPages[cropCurrentPageIdx];
+            const r = document.getElementById('crop-editor-canvas').getBoundingClientRect();
+            const bbox = [(cropRect.y / r.height) * 1000, (cropRect.x / r.width) * 1000, ((cropRect.y + cropRect.h) / r.height) * 1000, ((cropRect.x + cropRect.w) / r.width) * 1000];
+            const url = cropDiagramFromPage(p, bbox, 0.015);
+            if (url) {
+                quizData.questions[cropTargetQIndex].diagram_data_url = url;
+                quizData.questions[cropTargetQIndex].has_diagram = true;
+                quizData.questions[cropTargetQIndex].page_index = cropCurrentPageIdx;
+                saveQuizToLibrary(quizData);
+                closeCropEditorModal();
+                if (!document.getElementById('view-test').classList.contains('hidden')) renderQuestion(currentQIndex);
+                else filterSolutions(currentReviewFilter);
+                showToast('Diagram updated!');
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // SUBMIT, ANALYTICS & ON-DEMAND "EXPLAIN WITH AI"
+        // -----------------------------------------------------------------
+        function openSubmitModal() {
+            let a = 0, u = 0, m = 0;
+            userStates.forEach(s => { s.selectedOption ? a++ : u++; if (s.status === 'marked' || s.status === 'answered-marked') m++; });
+            document.getElementById('modal-answered-count').textContent = a;
+            document.getElementById('modal-unanswered-count').textContent = u;
+            document.getElementById('modal-marked-count').textContent = m;
+            const mod = document.getElementById('submit-modal'); mod.classList.remove('hidden'); mod.classList.add('flex');
+        }
+        function closeSubmitModal() {
+            const mod = document.getElementById('submit-modal'); mod.classList.add('hidden'); mod.classList.remove('flex');
+        }
+        function submitTest() {
+            closeSubmitModal();
+            if (timerInterval) clearInterval(timerInterval);
+            localStorage.removeItem(STORE_KEY_ATTEMPT);
+            document.getElementById('view-test').classList.add('hidden');
+            document.getElementById('view-results').classList.remove('hidden');
+            renderResultsSummary();
+        }
+        function renderResultsSummary() {
+            let cor = 0, inc = 0, un = 0;
+            const diffCounts = { Easy: 0, Medium: 0, Hard: 0 };
+            quizData.questions.forEach((q, i) => {
+                if (diffCounts[q.difficulty] !== undefined) diffCounts[q.difficulty]++;
+                const chosen = userStates[i].selectedOption;
+                if (!chosen) un++;
+                else if (chosen === q.correct_option) cor++;
+                else inc++;
+            });
+            const pos = cor * quizData.pos_marks;
+            const neg = inc * quizData.neg_marks;
+            const score = pos - neg;
+            const max = quizData.questions.length * quizData.pos_marks;
+            const att = cor + inc;
+
+            document.getElementById('res-test-title').textContent = quizData.title;
+            document.getElementById('res-score').textContent = score;
+            document.getElementById('res-max-score').textContent = `/ ${max}`;
+            document.getElementById('res-percentage').textContent = `${max > 0 ? Math.max(0, (score / max) * 100).toFixed(1) : 0}% Score`;
+            document.getElementById('res-accuracy').textContent = `${att > 0 ? ((cor / att) * 100).toFixed(1) : 0}%`;
+            document.getElementById('res-attempted-label').textContent = `${att} Attempted`;
+            document.getElementById('res-correct').textContent = cor;
+            document.getElementById('res-pos-earned').textContent = `+${pos} marks`;
+            document.getElementById('res-incorrect').textContent = inc;
+            document.getElementById('res-neg-deducted').textContent = `-${neg} marks`;
+            document.getElementById('res-unattempted').textContent = un;
+            document.getElementById('res-time-taken').textContent = `Time: ${formatMS(totalTimeElapsed)}`;
+            document.getElementById('res-difficulty-breakdown').innerHTML = `<div>Easy: ${diffCounts.Easy}</div><div>Med: ${diffCounts.Medium} • Hard: ${diffCounts.Hard}</div>`;
+            filterSolutions('all');
+            lucide.createIcons();
+        }
+
+        function filterSolutions(type) {
+            currentReviewFilter = type;
+            ['all', 'correct', 'incorrect', 'unattempted', 'marked'].forEach(t => {
+                document.getElementById(`filter-${t}`).className = t === type
+                    ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-indigo-600 text-white cursor-pointer'
+                    : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 cursor-pointer';
+            });
+            const cont = document.getElementById('solutions-container');
+            cont.innerHTML = '';
+
+            quizData.questions.forEach((q, idx) => {
+                const st = userStates[idx];
+                const chosen = st.selectedOption;
+                const isCor = chosen && q.correct_option && chosen === q.correct_option;
+                const isMarked = st.status === 'marked' || st.status === 'answered-marked';
+                const cat = !chosen ? 'unattempted' : (isCor ? 'correct' : 'incorrect');
+                if (type === 'marked' && !isMarked) return;
+                if (type !== 'all' && type !== 'marked' && type !== cat) return;
+
+                const card = document.createElement('div');
+                card.className = 'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4';
+
+                const badgeHtml = !chosen
+                    ? `<span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Unattempted</span>`
+                    : isCor ? `<span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-700">Correct (+${quizData.pos_marks})</span>`
+                    : `<span class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-700">Incorrect (-${quizData.neg_marks})</span>`;
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3';
+                topRow.innerHTML = `<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold">Q.${idx + 1}</span>${badgeHtml}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${escapeHtml(q.subject_tag || '')}</span></div><span class="text-xs font-mono text-slate-500">Time: ${formatMS(st.timeSpent)}</span>`;
+                card.appendChild(topRow);
+
+                const stem = document.createElement('div');
+                stem.className = 'text-base font-medium leading-relaxed';
+                renderSafeMath(stem, q.question);
+                card.appendChild(stem);
+
+                if (q.diagram_data_url) {
+                    const dw = document.createElement('div');
+                    dw.className = 'inline-block rounded-xl border border-slate-200 bg-white p-2.5';
+                    dw.innerHTML = `<img src="${q.diagram_data_url}" onclick="openZoomModal(this.src)" class="max-h-56 w-auto object-contain cursor-zoom-in rounded-lg">`;
+                    if (renderedPages.length > 0) {
+                        const rc = document.createElement('button');
+                        rc.className = 'block mt-1.5 text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer';
+                        rc.textContent = 'Re-crop / Edit Diagram';
+                        rc.onclick = () => openCropEditorModal(idx);
+                        dw.appendChild(rc);
+                    }
+                    card.appendChild(dw);
+                }
+
+                const optGrid = document.createElement('div');
+                optGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+                ['A', 'B', 'C', 'D'].forEach(k => {
+                    if (q.options?.[k] === undefined) return;
+                    const right = k === q.correct_option;
+                    const wrong = k === chosen && !right;
+                    const oEl = document.createElement('div');
+                    oEl.className = `p-3 rounded-xl border flex items-center justify-between gap-2 text-sm ${right ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 font-semibold' : wrong ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/40' : 'border-slate-200 dark:border-slate-700'}`;
+                    const left = document.createElement('div');
+                    left.className = 'flex items-center gap-2';
+                    const lbl = document.createElement('span');
+                    lbl.className = 'w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0';
+                    lbl.textContent = k;
+                    const txt = document.createElement('span');
+                    renderSafeMath(txt, q.options[k]);
+                    left.appendChild(lbl); left.appendChild(txt);
+                    oEl.appendChild(left);
+                    if (right) oEl.insertAdjacentHTML('beforeend', '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white shrink-0">Correct</span>');
+                    else if (wrong) oEl.insertAdjacentHTML('beforeend', '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white shrink-0">Yours</span>');
+                    optGrid.appendChild(oEl);
+                });
+                card.appendChild(optGrid);
+
+                // Solution or On-Demand "Explain with AI"
+                const solWrap = document.createElement('div');
+                solWrap.className = 'rounded-xl p-4 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 space-y-2';
+                const solHead = document.createElement('div');
+                solHead.className = 'flex items-center justify-between gap-2';
+                solHead.innerHTML = `<span class="text-xs font-bold uppercase text-indigo-700 dark:text-indigo-300">Solution</span>`;
+                const explainBtn = document.createElement('button');
+                explainBtn.id = `btn-explain-${idx}`;
+                explainBtn.className = 'px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer';
+                explainBtn.textContent = q.solution ? 'Regenerate with AI' : 'Explain with AI';
+                explainBtn.onclick = () => explainSingleQuestionWithAI(idx);
+                solHead.appendChild(explainBtn);
+                solWrap.appendChild(solHead);
+
+                const solBody = document.createElement('div');
+                solBody.id = `sol-body-${idx}`;
+                solBody.className = 'text-sm leading-relaxed';
+                if (q.solution) renderSafeMath(solBody, q.solution);
+                else solBody.innerHTML = '<span class="text-xs text-slate-500">No solution saved yet. Click "Explain with AI" above to generate one using your configured provider.</span>';
+                solWrap.appendChild(solBody);
+                card.appendChild(solWrap);
+
+                cont.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        async function explainSingleQuestionWithAI(idx) {
+            const draft = getActiveDraft();
+            if (!isProviderConfigured(aiConfig.activeProvider, draft)) {
+                openSettingsModal('Configure an AI API provider first to generate step-by-step explanations.');
+                return;
+            }
+            const q = quizData.questions[idx];
+            const btn = document.getElementById(`btn-explain-${idx}`);
+            const body = document.getElementById(`sol-body-${idx}`);
+            btn.disabled = true; btn.textContent = 'Thinking...';
+            try {
+                const prompt = `Provide a clear, concise step-by-step solution (using LaTeX $...$ for math) for this MCQ:\n\nQuestion: ${q.question}\nOptions: A) ${q.options?.A}  B) ${q.options?.B}  C) ${q.options?.C}  D) ${q.options?.D}\nCorrect Answer: ${q.correct_option || 'Please deduce it.'}`;
+                const explanation = await callUniversalAI({
+                    provider: aiConfig.activeProvider,
+                    draft,
+                    promptText: prompt,
+                    imageDataUrls: q.diagram_data_url && q.diagram_data_url.startsWith('data:image/png') || q.diagram_data_url?.startsWith('data:image/jpeg') ? [q.diagram_data_url] : []
+                });
+                q.solution = explanation.trim();
+                await saveQuizToLibrary(quizData);
+                renderSafeMath(body, q.solution);
+                btn.textContent = 'Regenerate with AI';
+                showToast('Explanation saved locally!');
+            } catch (err) {
+                const { msg } = formatApiError(err, draft.baseUrl);
+                body.innerHTML = `<span class="text-xs text-rose-600 font-semibold">Failed: ${escapeHtml(msg)}</span>`;
+                btn.textContent = 'Explain with AI';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function retakeTest() { if (quizData) startCBTTest(quizData); }
+        function backToLibrary() {
+            if (timerInterval) clearInterval(timerInterval);
+            document.getElementById('view-results').classList.add('hidden');
+            document.getElementById('view-test').classList.add('hidden');
+            document.getElementById('view-upload').classList.remove('hidden');
+            renderLibrary();
+            checkSavedAttempt();
+        }
+
+        // -----------------------------------------------------------------
+        // BOOT
+        // -----------------------------------------------------------------
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            updateHeaderApiPill();
+            setupDragAndDrop();
+            renderLibrary();
+            checkSavedAttempt();
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
