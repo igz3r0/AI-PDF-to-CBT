@@ -74,18 +74,27 @@
 
         .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25rem 0; }
         #crop-canvas-container { touch-action: none; user-select: none; }
+
+        /* Clean Print / Save as PDF View */
+        @media print {
+            body { background: #ffffff !important; color: #000000 !important; }
+            .no-print { display: none !important; }
+            #view-results { display: block !important; }
+            #solutions-container > div { break-inside: avoid; border: 1px solid #cbd5e1 !important; margin-bottom: 12px !important; }
+            header { position: static !important; border-bottom: 1px solid #94a3b8 !important; }
+        }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased transition-colors">
 
     <!-- TOAST NOTIFICATION -->
-    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[120] hidden items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-2xl">
+    <div id="toast-box" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-[130] hidden items-center gap-2.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-2xl">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0"></i>
         <span id="toast-text">Done</span>
     </div>
 
     <!-- =====================================================================
-         VIEW 1: HOME / DASHBOARD & PDF UPLOADER
+         VIEW 1: HOME / UPLOAD HUB & LOCAL QUIZ LIBRARY
     ====================================================================== -->
     <div id="view-upload" class="min-h-screen flex flex-col">
         <header class="bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
@@ -97,17 +106,16 @@
                     <div class="min-w-0">
                         <div class="flex items-center gap-2">
                             <span class="font-extrabold text-base sm:text-lg tracking-tight truncate">DPP Arena</span>
-                            <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">BYO-AI • Private</span>
+                            <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">BYO-AI • Multi-Page Crop</span>
                         </div>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Bring-Your-Own-AI PDF-to-CBT Quiz Portal</p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <!-- Prominent Live AI API Settings Pill -->
                     <button id="header-api-pill" onclick="openSettingsModal()" class="flex items-center gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition cursor-pointer bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:brightness-95" title="Configure your AI API Provider, URL, Key & Model">
                         <span id="header-api-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
-                        <span id="header-api-label" class="max-w-[140px] sm:max-w-[240px] truncate">API Not Configured</span>
+                        <span id="header-api-label" class="max-w-[135px] sm:max-w-[230px] truncate">API Not Configured</span>
                         <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 opacity-75 shrink-0"></i>
                     </button>
 
@@ -126,10 +134,9 @@
                     Turn Any DPP PDF into a <span class="text-indigo-600 dark:text-indigo-400">Live CBT Test</span>
                 </h1>
                 <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
-                    Connect <strong>any AI API</strong> (OpenRouter, OpenAI, Groq, Gemini, Claude, Local Ollama, or Custom URL). Your keys stay strictly in your browser.
+                    Sliding-window overlap scanning catches <strong>cross-page split diagrams &amp; option figures (A–D)</strong> automatically. Keys stay strictly inside your browser.
                 </p>
 
-                <!-- Quick Action Row -->
                 <div class="flex flex-wrap items-center justify-center gap-2 pt-2">
                     <button onclick="loadSampleDPP()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer">
                         <i data-lucide="play-circle" class="w-4 h-4"></i>
@@ -147,7 +154,7 @@
                 </div>
             </div>
 
-            <!-- Resume Active Attempt Banner (if found in localStorage) -->
+            <!-- Resume Active Attempt Banner -->
             <div id="resume-attempt-banner" class="hidden rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 p-4 flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
                     <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><i data-lucide="rotate-cw" class="w-4 h-4"></i></div>
@@ -165,14 +172,13 @@
             <!-- Upload Card -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
                 <div class="p-6 sm:p-8 space-y-6">
-                    <!-- Drag & Drop Zone -->
-                    <label id="dropzone" for="pdf-file-input" class="flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl bg-slate-50/70 dark:bg-slate-800/30 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition cursor-pointer p-6 text-center group">
+                    <label id="dropzone" for="pdf-file-input" class="flex flex-col items-center justify-center w-full h-44 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl bg-slate-50/70 dark:bg-slate-800/30 hover:bg-indigo-50/30 dark:hover:bg-indigo-950/20 transition cursor-pointer p-6 text-center group">
                         <input id="pdf-file-input" type="file" accept="application/pdf" class="hidden" onchange="handleFileSelect(event)">
                         <div class="w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center text-indigo-600 dark:text-indigo-400 mb-3 group-hover:scale-105 transition">
                             <i data-lucide="upload-cloud" class="w-6 h-6"></i>
                         </div>
-                        <p id="file-label-title" class="text-sm sm:text-base font-semibold">Click to upload a DPP PDF or drag & drop here</p>
-                        <p id="file-label-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Renders at 2.0× scale for crisp LaTeX & automatic diagram cropping (Max 25 MB)</p>
+                        <p id="file-label-title" class="text-sm sm:text-base font-semibold">Click to upload a DPP PDF or drag &amp; drop here</p>
+                        <p id="file-label-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Renders at 2.0× scale • Detects split diagrams &amp; per-option figures A–D (Max 25 MB)</p>
                     </label>
 
                     <!-- Extraction Options -->
@@ -202,16 +208,16 @@
                         </div>
                     </div>
 
-                    <!-- Solutions Toggle -->
-                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 cursor-pointer">
-                        <input id="toggle-include-solutions" type="checkbox" class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
-                        <div class="text-xs">
-                            <span class="font-semibold text-slate-800 dark:text-slate-200">Include step-by-step solutions during scan</span>
-                            <p class="text-slate-500 dark:text-slate-400 mt-0.5">Uncheck to save output tokens — you can click <strong>"Explain with AI"</strong> on any single question during review.</p>
+                    <!-- Info strip -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 text-xs">
+                        <div class="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                            <i data-lucide="layers" class="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0"></i>
+                            <span id="upload-overlap-summary">1-page overlap enabled • Token-saving mode (solutions generated on-demand)</span>
                         </div>
-                    </label>
+                        <button onclick="openSettingsModal()" class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">Change in AI Settings</button>
+                    </div>
 
-                    <!-- Error / Raw Snippet Box -->
+                    <!-- Error Box -->
                     <div id="upload-error" class="hidden rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 p-4 space-y-2 text-rose-800 dark:text-rose-200 text-xs sm:text-sm">
                         <div class="flex items-start gap-2.5">
                             <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5"></i>
@@ -221,20 +227,22 @@
                             </div>
                         </div>
                         <pre id="upload-error-raw" class="hidden max-h-40 overflow-auto p-2.5 rounded-lg bg-slate-900 text-slate-100 text-[11px] font-mono whitespace-pre-wrap"></pre>
-                        <div class="flex justify-end gap-2 pt-1">
+                        <div class="flex flex-wrap justify-end gap-2 pt-1">
                             <button onclick="openSettingsModal()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-800 text-xs font-semibold cursor-pointer">Open AI Settings</button>
-                            <button id="btn-retry-extract" onclick="startPdfExtraction()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer">Retry</button>
+                            <button id="btn-retry-batch" onclick="retryFailedBatch()" class="hidden px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-semibold cursor-pointer">Retry Failed Batch</button>
+                            <button id="btn-skip-continue" onclick="finishWithPartialQuestions()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold cursor-pointer">Open Extracted Questions</button>
+                            <button onclick="startPdfExtraction()" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer">Restart Scan</button>
                         </div>
                     </div>
 
-                    <!-- Primary Extract Button -->
+                    <!-- Primary Button -->
                     <button id="btn-extract-pdf" onclick="startPdfExtraction()" class="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2.5 transition cursor-pointer">
                         <i data-lucide="sparkles" class="w-5 h-5"></i>
-                        <span>Extract Questions with AI</span>
+                        <span>Extract Questions &amp; Option Diagrams</span>
                     </button>
                 </div>
 
-                <!-- Live Extraction Progress Panel -->
+                <!-- Progress Panel -->
                 <div id="extraction-progress-panel" class="hidden border-t border-indigo-100 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 p-6 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
@@ -244,7 +252,7 @@
                             </svg>
                             <div class="min-w-0">
                                 <h3 id="progress-title" class="text-sm font-bold truncate">Rendering PDF pages...</h3>
-                                <p id="progress-sub" class="text-xs text-slate-600 dark:text-slate-400 truncate">Preparing pages for extraction</p>
+                                <p id="progress-sub" class="text-xs text-slate-600 dark:text-slate-400 truncate">Preparing pages</p>
                             </div>
                         </div>
                         <button onclick="cancelExtraction()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer">
@@ -254,23 +262,26 @@
                     <div class="w-full h-2.5 bg-indigo-200/70 dark:bg-indigo-900/70 rounded-full overflow-hidden">
                         <div id="progress-bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 5%"></div>
                     </div>
-                    <div id="progress-meta" class="flex items-center justify-between text-[11px] font-medium text-slate-600 dark:text-slate-400">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-slate-600 dark:text-slate-400">
                         <span id="progress-provider-label">Provider: —</span>
-                        <span id="progress-batch-label">0 / 0</span>
+                        <span id="progress-found-label">Questions found: 0</span>
                     </div>
                     <div id="progress-thumbnails" class="flex gap-2 overflow-x-auto pb-1"></div>
                 </div>
             </div>
 
-            <!-- Local Quiz Library / History -->
+            <!-- Saved Quiz History Library -->
             <section class="space-y-4">
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-base font-bold flex items-center gap-2">
                         <i data-lucide="library" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
-                        <span>Local Quiz Library</span>
+                        <span>Saved Quiz History</span>
                         <span id="library-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">0</span>
                     </h2>
-                    <span class="text-xs text-slate-500 dark:text-slate-400">IndexedDB • Saved on this device</span>
+                    <label class="inline-flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 cursor-pointer">
+                        <input id="toggle-strip-pages-export" type="checkbox" checked class="w-3.5 h-3.5 rounded text-indigo-600">
+                        <span>Strip raw PDF pages on JSON export (smaller files)</span>
+                    </label>
                 </div>
                 <div id="library-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
             </section>
@@ -278,10 +289,9 @@
     </div>
 
     <!-- =====================================================================
-         VIEW 2: AUTHENTIC 3-ZONE NTA / PW-STYLE CBT TEST ENGINE
+         VIEW 2: AUTHENTIC 3-ZONE NTA / PW-STYLE CBT TEST RUNNER
     ====================================================================== -->
     <div id="view-test" class="hidden h-screen flex flex-col bg-slate-100 dark:bg-slate-950 overflow-hidden">
-        <!-- Sticky Top Bar -->
         <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 h-16 flex items-center justify-between gap-2 shrink-0 z-20">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">CBT</div>
@@ -300,6 +310,10 @@
                     <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
                     <span id="cbt-timer-display">00:45:00</span>
                 </div>
+                <button onclick="pauseAndExitTest()" class="hidden sm:inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold cursor-pointer" title="Pause & Save">
+                    <i data-lucide="pause" class="w-3.5 h-3.5"></i>
+                    <span>Pause</span>
+                </button>
                 <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer" title="Toggle Theme">
                     <i data-lucide="contrast" class="w-4 h-4"></i>
                 </button>
@@ -313,9 +327,8 @@
         </header>
 
         <div class="flex-1 flex overflow-hidden relative">
-            <!-- Left / Main Question Canvas -->
+            <!-- Left ~72% Question Canvas -->
             <div class="flex-1 flex flex-col bg-white dark:bg-slate-900 lg:border-r border-slate-200 dark:border-slate-800 overflow-hidden">
-                <!-- Question Sub-header -->
                 <div class="px-4 sm:px-8 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
                     <div class="flex flex-wrap items-center gap-2">
                         <span id="q-number-label" class="text-sm sm:text-base font-extrabold">Question 1</span>
@@ -323,6 +336,10 @@
                         <span id="q-diff-badge" class="hidden text-[11px] px-2 py-0.5 rounded-full font-semibold">Medium</span>
                     </div>
                     <div class="flex items-center gap-2 text-xs font-semibold">
+                        <button onclick="openCropEditorModal(currentQIndex)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 cursor-pointer" title="Edit Question or Option A-D Diagrams">
+                            <i data-lucide="crop" class="w-3.5 h-3.5"></i>
+                            <span>Edit Diagrams</span>
+                        </button>
                         <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800" id="q-marking-badge">+4 / -1</span>
                         <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-mono flex items-center gap-1">
                             <i data-lucide="timer" class="w-3.5 h-3.5"></i>
@@ -335,30 +352,24 @@
                 <div id="question-scroll-container" class="flex-1 overflow-y-auto px-4 sm:px-8 py-6 space-y-6">
                     <div id="q-stem-text" class="text-base sm:text-lg leading-relaxed font-medium"></div>
 
-                    <!-- Diagram -->
+                    <!-- Question Diagram -->
                     <div id="q-diagram-container" class="hidden max-w-2xl">
                         <div class="inline-block rounded-2xl border border-slate-200 dark:border-slate-700 bg-white p-3 shadow-xs">
-                            <img id="q-diagram-img" src="" alt="Question Diagram" onclick="openZoomModal(this.src)" class="max-h-72 w-auto object-contain rounded-lg cursor-zoom-in mx-auto">
+                            <img id="q-diagram-img" src="" alt="Question Diagram" onclick="openZoomModal(this.src)" class="max-h-80 w-auto object-contain rounded-lg cursor-zoom-in mx-auto">
                             <div class="mt-2 pt-2 border-t border-slate-100 flex items-center justify-between gap-4 text-[11px] text-slate-500">
                                 <span class="flex items-center gap-1 font-medium"><i data-lucide="zoom-in" class="w-3.5 h-3.5 text-indigo-500"></i> Click to zoom</span>
-                                <div class="flex items-center gap-3">
-                                    <button id="q-diagram-recrop-btn" onclick="openCropEditorModal(currentQIndex)" class="hidden text-indigo-600 hover:underline font-semibold cursor-pointer">Re-crop / Edit Diagram</button>
-                                    <button onclick="removeDiagram(currentQIndex)" class="text-rose-600 hover:underline font-semibold cursor-pointer">Remove</button>
-                                </div>
+                                <button onclick="openCropEditorModal(currentQIndex, 'Q')" class="text-indigo-600 hover:underline font-semibold cursor-pointer">Edit / Stitch</button>
                             </div>
                         </div>
                     </div>
 
-                    <button id="btn-add-diagram-manual" onclick="openCropEditorModal(currentQIndex)" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 cursor-pointer">
-                        <i data-lucide="crop" class="w-3.5 h-3.5"></i>
-                        <span>Crop Diagram from PDF</span>
-                    </button>
+                    <!-- Options A–D (auto-switches to 2-column grid when any option has a diagram) -->
+                    <div id="q-options-list" class="max-w-4xl"></div>
 
-                    <!-- Options -->
-                    <div id="q-options-list" class="space-y-3 max-w-3xl"></div>
+                    <p class="hidden lg:block text-[11px] text-slate-400 pt-2">Shortcuts: <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">A–D</kbd> select • <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">Enter</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">→</kbd> Save &amp; Next • <kbd class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">←</kbd> Previous</p>
                 </div>
 
-                <!-- Bottom Action Controls -->
+                <!-- Bottom Action Bar -->
                 <div class="px-4 sm:px-8 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
                     <div class="flex items-center gap-2">
                         <button id="btn-prev-q" onclick="navigateQuestion(currentQIndex - 1)" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 font-semibold text-xs sm:text-sm flex items-center gap-1 transition cursor-pointer">
@@ -371,31 +382,30 @@
                     </div>
                     <div class="flex items-center gap-2">
                         <button onclick="markForReviewAndNext()" class="px-3 sm:px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs sm:text-sm transition cursor-pointer">
-                            Mark for Review & Next
+                            Mark for Review &amp; Next
                         </button>
                         <button onclick="saveAndNext()" class="px-4 sm:px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-1 transition cursor-pointer">
-                            <span>Save & Next</span>
+                            <span>Save &amp; Next</span>
                             <i data-lucide="chevron-right" class="w-4 h-4"></i>
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Right Question Palette Sidebar -->
-            <aside id="palette-sidebar" class="fixed inset-y-0 right-0 z-40 w-80 sm:w-96 lg:static lg:w-96 bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-2xl lg:shadow-none">
+            <!-- Right ~28% Question Palette Sidebar -->
+            <aside id="palette-sidebar" class="fixed inset-y-0 right-0 z-40 w-80 sm:w-96 lg:static lg:w-80 xl:w-96 bg-slate-50 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-2xl lg:shadow-none">
                 <div class="lg:hidden px-4 py-3.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <span class="font-bold text-sm">Question Palette</span>
                     <button onclick="toggleMobilePalette()" class="p-1.5 rounded-lg text-slate-500 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
 
-                <!-- Live Legend Counts -->
                 <div class="p-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
                     <div class="grid grid-cols-2 gap-2.5 text-xs font-medium">
                         <div class="flex items-center gap-2"><span id="count-answered" class="w-7 h-7 flex items-center justify-center font-bold status-answered shrink-0">0</span><span>Answered</span></div>
                         <div class="flex items-center gap-2"><span id="count-not-answered" class="w-7 h-7 flex items-center justify-center font-bold status-not-answered shrink-0">0</span><span>Not Answered</span></div>
                         <div class="flex items-center gap-2"><span id="count-not-visited" class="w-7 h-7 flex items-center justify-center font-bold status-not-visited shrink-0">0</span><span>Not Visited</span></div>
                         <div class="flex items-center gap-2"><span id="count-marked" class="w-7 h-7 flex items-center justify-center font-bold status-marked shrink-0">0</span><span>Marked Review</span></div>
-                        <div class="col-span-2 flex items-center gap-2"><span id="count-answered-marked" class="w-7 h-7 flex items-center justify-center font-bold status-answered-marked shrink-0">0</span><span>Answered & Marked (Evaluated)</span></div>
+                        <div class="col-span-2 flex items-center gap-2"><span id="count-answered-marked" class="w-7 h-7 flex items-center justify-center font-bold status-answered-marked shrink-0">0</span><span>Answered &amp; Marked (Evaluated)</span></div>
                     </div>
                 </div>
 
@@ -419,7 +429,7 @@
     </div>
 
     <!-- =====================================================================
-         VIEW 3: POST-TEST ANALYTICS & SOLUTION REVIEW
+         VIEW 3: POST-TEST SCORECARD & ON-DEMAND AI EXPLANATIONS
     ====================================================================== -->
     <div id="view-results" class="hidden min-h-screen flex flex-col">
         <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
@@ -428,16 +438,20 @@
                     <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><i data-lucide="award" class="w-5 h-5"></i></div>
                     <div class="min-w-0">
                         <h2 id="res-test-title" class="text-sm sm:text-base font-bold truncate">Scorecard</h2>
-                        <p class="text-xs text-slate-500">Analytics & Solution Review</p>
+                        <p class="text-xs text-slate-500">Analytics &amp; Solution Review</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <div class="no-print flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button onclick="window.print()" class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold cursor-pointer">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Print / PDF</span>
+                    </button>
                     <button onclick="exportCurrentQuizJSON()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold cursor-pointer">
                         <i data-lucide="download" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
                         <span>Export JSON</span>
                     </button>
-                    <button onclick="retakeTest()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold cursor-pointer">Retake Test</button>
-                    <button onclick="backToLibrary()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Back to Library</button>
+                    <button onclick="retakeTest()" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold cursor-pointer">Retake</button>
+                    <button onclick="backToLibrary()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Library</button>
                 </div>
             </div>
         </header>
@@ -466,18 +480,31 @@
                     <div id="res-neg-deducted" class="mt-1 text-xs text-slate-500">-0</div>
                 </div>
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
-                    <div class="text-[11px] font-bold uppercase text-slate-500">Unattempted</div>
-                    <div id="res-unattempted" class="mt-1.5 text-2xl font-extrabold font-mono">0</div>
-                    <div id="res-time-taken" class="mt-1 text-xs text-slate-500">Time: 00:00</div>
+                    <div class="text-[11px] font-bold uppercase text-slate-500">Time Taken</div>
+                    <div id="res-time-taken" class="mt-1.5 text-2xl font-extrabold font-mono">00:00</div>
+                    <div id="res-avg-time" class="mt-1 text-xs text-slate-500">Avg: 0s / Q</div>
                 </div>
                 <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
-                    <div class="text-[11px] font-bold uppercase text-slate-500">Difficulty</div>
-                    <div id="res-difficulty-breakdown" class="mt-1.5 text-xs font-semibold space-y-0.5 text-slate-600 dark:text-slate-300">—</div>
+                    <div class="text-[11px] font-bold uppercase text-slate-500">Unattempted</div>
+                    <div id="res-unattempted" class="mt-1.5 text-2xl font-extrabold font-mono">0</div>
+                    <div class="mt-1 text-xs text-slate-500">Skipped</div>
+                </div>
+            </div>
+
+            <!-- Difficulty & Subject Accuracy Bars -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <h3 class="text-sm font-bold">Difficulty Accuracy</h3>
+                    <div id="res-difficulty-bars" class="space-y-2.5 text-xs"></div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <h3 class="text-sm font-bold">Subject Breakdown</h3>
+                    <div id="res-subject-bars" class="space-y-2.5 text-xs"></div>
                 </div>
             </div>
 
             <!-- Filter Tabs -->
-            <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
                 <h3 class="font-bold text-sm sm:text-base">Question-by-Question Review</h3>
                 <div class="flex flex-wrap gap-1.5">
                     <button onclick="filterSolutions('all')" id="filter-all" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-indigo-600 text-white cursor-pointer">All</button>
@@ -493,9 +520,9 @@
     </div>
 
     <!-- =====================================================================
-         MODAL 1: UNIVERSAL "BRING YOUR OWN AI API" SETTINGS
+         MODAL 1: BRING-YOUR-OWN-AI API SETTINGS
     ====================================================================== -->
-    <div id="settings-modal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-5">
+    <div id="settings-modal" class="no-print fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-3 sm:p-5">
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                 <div>
@@ -503,39 +530,35 @@
                         <i data-lucide="cpu" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>
                         <span>AI API Settings (Bring Your Own Key)</span>
                     </h3>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Configure any provider. Switching tabs keeps each draft saved separately.</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Each provider tab keeps its own separate saved draft in localStorage.</p>
                 </div>
                 <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
 
             <div class="flex-1 overflow-y-auto p-5 space-y-5">
-                <!-- Inline prompt if opened from blocked extract -->
                 <div id="settings-inline-prompt" class="hidden rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-200 font-medium"></div>
 
-                <!-- Provider Type Tabs -->
+                <!-- Provider Tabs -->
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Provider Wire Format</label>
                     <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-                        <button type="button" id="prov-tab-openai" onclick="switchProviderTab('openai')" class="py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer">OpenAI-Compat</button>
                         <button type="button" id="prov-tab-gemini" onclick="switchProviderTab('gemini')" class="py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer">Gemini Native</button>
+                        <button type="button" id="prov-tab-openai" onclick="switchProviderTab('openai')" class="py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer">OpenAI-Compat</button>
                         <button type="button" id="prov-tab-anthropic" onclick="switchProviderTab('anthropic')" class="py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer">Claude Native</button>
                     </div>
                 </div>
 
-                <!-- Presets Area (dynamic per provider) -->
                 <div id="provider-presets-area" class="space-y-1.5"></div>
 
-                <!-- Base URL -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Base URL</label>
                     <input id="cfg-base-url" type="url" oninput="saveDraftForCurrentTab()" placeholder="https://..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
                 </div>
 
-                <!-- API Key -->
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">API Key</label>
-                        <span id="cfg-key-hint" class="text-[11px] text-slate-500">Optional for localhost/Ollama</span>
+                        <span id="cfg-key-hint" class="text-[11px] text-slate-500">Sent via header</span>
                     </div>
                     <div class="relative flex items-center">
                         <input id="cfg-api-key" type="password" oninput="saveDraftForCurrentTab()" placeholder="Paste your API key..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-3.5 pr-10 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
@@ -545,42 +568,52 @@
                     </div>
                 </div>
 
-                <!-- Model ID -->
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Model ID</label>
-                    <input id="cfg-model-id" type="text" oninput="saveDraftForCurrentTab()" placeholder="e.g., gemini-3.5-flash-lite, gpt-4o-mini, claude-sonnet-4-6..." class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input id="cfg-model-id" type="text" oninput="saveDraftForCurrentTab()" placeholder="e.g., gemini-3.5-flash-lite" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
                     <div id="model-chips-area" class="flex flex-wrap gap-1.5 mt-2"></div>
                 </div>
 
-                <!-- Collapsible Advanced Section -->
+                <!-- Sliding-Window Overlap & Batch Size -->
+                <div class="rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/50 dark:bg-indigo-950/30 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-indigo-900 dark:text-indigo-200">PDF Pages per AI Batch</label>
+                            <p class="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">2–3 pages recommended for split questions.</p>
+                        </div>
+                        <select id="cfg-batch-size" onchange="saveDraftForCurrentTab()" class="rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-bold outline-none">
+                            <option value="1">1 page</option>
+                            <option value="2">2 pages</option>
+                            <option value="3">3 pages</option>
+                            <option value="4">4 pages</option>
+                            <option value="5">5 pages</option>
+                        </select>
+                    </div>
+                    <label class="flex items-start gap-2.5 cursor-pointer pt-2 border-t border-indigo-200/60 dark:border-indigo-800/60">
+                        <input id="cfg-overlap-enabled" type="checkbox" onchange="saveDraftForCurrentTab()" class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                        <div class="text-xs">
+                            <span class="font-bold text-indigo-900 dark:text-indigo-200">1-page overlap for split questions/options (Recommended)</span>
+                            <p class="text-[11px] text-indigo-700/80 dark:text-indigo-300/80 mt-0.5">Sends [0,1], [1,2], [2,3]... so option diagrams split across pages are never lost.</p>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Advanced Headers -->
                 <details class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40">
-                    <summary class="px-4 py-3 text-xs font-bold cursor-pointer select-none">Advanced Settings (Custom Headers & Batch Size)</summary>
-                    <div class="px-4 pb-4 space-y-3 border-t border-slate-200 dark:border-slate-700 pt-3">
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Pages per AI Batch</label>
-                            <select id="cfg-batch-size" onchange="saveDraftForCurrentTab()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold outline-none">
-                                <option value="1">1 page per request (Higher accuracy, safer for small models)</option>
-                                <option value="2">2 pages per request (Faster, fewer requests)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold mb-1">Custom HTTP Headers (JSON, optional)</label>
-                            <textarea id="cfg-custom-headers" rows="3" oninput="saveDraftForCurrentTab()" placeholder='{"HTTP-Referer": "https://yoursite.com"}' class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-xs font-mono outline-none"></textarea>
-                        </div>
+                    <summary class="px-4 py-3 text-xs font-bold cursor-pointer select-none">Advanced: Custom HTTP Headers (JSON)</summary>
+                    <div class="px-4 pb-4 pt-2 border-t border-slate-200 dark:border-slate-700">
+                        <textarea id="cfg-custom-headers" rows="2" oninput="saveDraftForCurrentTab()" placeholder='{"HTTP-Referer": "https://yoursite.com"}' class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-2.5 text-xs font-mono outline-none"></textarea>
                     </div>
                 </details>
 
-                <!-- Test Connection Result -->
                 <div id="test-conn-result" class="hidden rounded-xl p-3 text-xs font-medium break-words"></div>
 
-                <!-- Privacy Notice -->
-                <div class="rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 p-3 text-[11px] text-indigo-800 dark:text-indigo-200 flex items-start gap-2">
-                    <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5 text-indigo-600 dark:text-indigo-400"></i>
-                    <span>All API keys and settings are stored strictly in your browser's <code>localStorage</code> and sent directly from your browser to the endpoint URL you enter.</span>
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3 text-[11px] text-slate-600 dark:text-slate-300 flex items-start gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400"></i>
+                    <span>Keys are stored strictly in your browser's <code>localStorage</code> and sent directly to the endpoint URL you configure.</span>
                 </div>
             </div>
 
-            <!-- Modal Footer Actions -->
             <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                 <button onclick="clearCurrentSavedKey()" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Clear Saved Key</button>
                 <div class="flex items-center gap-2">
@@ -591,15 +624,79 @@
         </div>
     </div>
 
-    <!-- MODAL 2: PASTE RAW TEXT / JSON -->
-    <div id="paste-modal" class="fixed inset-0 z-[75] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <!-- =====================================================================
+         MODAL 2: MULTI-PAGE INTERACTIVE RE-CROP & STITCH EDITOR
+    ====================================================================== -->
+    <div id="crop-editor-modal" class="no-print fixed inset-0 z-[85] hidden items-center justify-center bg-slate-900/75 backdrop-blur-xs p-2 sm:p-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <!-- Header -->
+            <div class="px-4 sm:px-5 py-3 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                        <i data-lucide="crop" class="w-4 h-4 text-indigo-600"></i>
+                        <span>Multi-Page Diagram Editor — <span id="crop-q-label">Q.1</span></span>
+                    </h3>
+                    <p class="text-[11px] text-slate-500">Pick a slot, switch PDF pages freely, drag a box, then Replace or <strong>+ Stitch Below</strong>.</p>
+                </div>
+                <button onclick="closeCropEditorModal()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <!-- Slot Selector Tabs -->
+            <div class="px-4 sm:px-5 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1.5" id="crop-slot-tabs">
+                    <button type="button" onclick="selectCropSlot('Q')" id="crop-tab-Q" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5"><span>Question Figure</span><span id="dot-slot-Q" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span></button>
+                    <button type="button" onclick="selectCropSlot('A')" id="crop-tab-A" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5"><span>Option A</span><span id="dot-slot-A" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span></button>
+                    <button type="button" onclick="selectCropSlot('B')" id="crop-tab-B" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5"><span>Option B</span><span id="dot-slot-B" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span></button>
+                    <button type="button" onclick="selectCropSlot('C')" id="crop-tab-C" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5"><span>Option C</span><span id="dot-slot-C" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span></button>
+                    <button type="button" onclick="selectCropSlot('D')" id="crop-tab-D" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5"><span>Option D</span><span id="dot-slot-D" class="hidden w-2 h-2 rounded-full bg-emerald-500"></span></button>
+                </div>
+
+                <!-- Page Switcher -->
+                <div class="flex items-center gap-1.5 text-xs">
+                    <button type="button" onclick="stepCropPage(-1)" id="btn-crop-prev-page" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-40">◀ Prev</button>
+                    <span id="crop-page-readout" class="font-mono font-bold px-2">Page 1 of 1</span>
+                    <button type="button" onclick="stepCropPage(1)" id="btn-crop-next-page" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:opacity-40">Next ▶</button>
+                </div>
+            </div>
+
+            <!-- Body: PDF Canvas + Current Slot Preview -->
+            <div class="flex-1 overflow-hidden flex flex-col md:flex-row">
+                <div class="flex-1 overflow-auto bg-slate-200/80 dark:bg-slate-950 p-4 flex items-start justify-center">
+                    <div id="crop-canvas-container" class="relative inline-block shadow-md bg-white cursor-crosshair">
+                        <canvas id="crop-editor-canvas" class="max-w-full h-auto block"></canvas>
+                        <div id="crop-selection-rect" class="hidden absolute border-2 border-indigo-600 bg-indigo-500/20 pointer-events-none"></div>
+                    </div>
+                </div>
+                <div class="w-full md:w-64 bg-slate-50 dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 p-4 flex flex-col gap-3 shrink-0 overflow-y-auto">
+                    <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Current Slot Preview</div>
+                    <div id="crop-slot-preview-box" class="rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/50 min-h-[120px] flex items-center justify-center p-2">
+                        <span class="text-xs text-slate-400">Empty</span>
+                    </div>
+                    <div id="crop-coords-readout" class="text-[11px] font-mono text-slate-500">Drag on PDF to select a region</div>
+                    <button type="button" onclick="clearActiveCropSlot()" class="w-full py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-xs font-semibold cursor-pointer">Clear Slot</button>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-4 sm:px-5 py-3 bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <button type="button" onclick="closeCropEditorModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">Done / Close</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="applyManualCrop(true)" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold cursor-pointer">+ Stitch Below</button>
+                    <button type="button" onclick="applyManualCrop(false)" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Save / Replace Crop</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: PASTE RAW TEXT / JSON -->
+    <div id="paste-modal" class="no-print fixed inset-0 z-[75] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full p-5 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
             <div class="flex items-center justify-between">
                 <h3 class="text-base font-bold">Paste Raw Text or Quiz JSON</h3>
                 <button onclick="closePasteModal()" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <p class="text-xs text-slate-500">Paste a valid exported quiz JSON (loads offline immediately), OR paste raw MCQ text (uses your configured AI API to convert it into a CBT test).</p>
-            <textarea id="paste-input" rows="9" placeholder='Paste JSON [{"q_no":1,...}] OR raw MCQ text here...' class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs sm:text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <p class="text-xs text-slate-500">Paste an exported quiz JSON (loads offline instantly) or raw MCQ text (converts via your configured AI API).</p>
+            <textarea id="paste-input" rows="8" placeholder='Paste JSON {"questions":[...]} OR raw MCQ text here...' class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 p-3 text-xs sm:text-sm font-mono outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
             <div id="paste-error" class="hidden text-xs text-rose-600 font-semibold"></div>
             <div class="flex justify-end gap-2">
                 <button onclick="closePasteModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">Cancel</button>
@@ -608,8 +705,8 @@
         </div>
     </div>
 
-    <!-- MODAL 3: SUBMIT CONFIRMATION -->
-    <div id="submit-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <!-- MODAL 4: SUBMIT CONFIRMATION -->
+    <div id="submit-modal" class="no-print fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-5">
             <h3 class="text-lg font-bold">Submit Test?</h3>
             <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
@@ -624,43 +721,18 @@
         </div>
     </div>
 
-    <!-- MODAL 4: CLICK-TO-ZOOM LIGHTBOX -->
-    <div id="zoom-modal" onclick="closeZoomModal()" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/85 backdrop-blur-xs p-4 cursor-zoom-out">
-        <div class="relative max-w-5xl max-h-[90vh] bg-white rounded-2xl p-3 shadow-2xl" onclick="event.stopPropagation()">
-            <button onclick="closeZoomModal()" class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center shadow-lg cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
-            <img id="zoom-modal-img" src="" alt="Zoomed Diagram" class="max-h-[82vh] max-w-full object-contain rounded-lg">
-        </div>
-    </div>
-
-    <!-- MODAL 5: MANUAL DRAG-TO-CROP EDITOR -->
-    <div id="crop-editor-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-900/75 backdrop-blur-xs p-3 sm:p-6">
-        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-            <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                <div>
-                    <h3 class="font-bold text-sm sm:text-base">Re-crop / Edit Diagram — <span id="crop-q-label">Q.1</span></h3>
-                    <p class="text-xs text-slate-500">Click and drag a box around the diagram on the PDF page below.</p>
-                </div>
-                <button onclick="closeCropEditorModal()" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+    <!-- MODAL 5: CLICK-TO-ZOOM LIGHTBOX -->
+    <div id="zoom-modal" onclick="closeZoomModal()" class="no-print fixed inset-0 z-[100] hidden items-center justify-center bg-slate-950/90 backdrop-blur-xs p-4 cursor-zoom-out">
+        <div class="relative max-w-5xl w-full max-h-[90vh] flex flex-col items-center gap-3" onclick="event.stopPropagation()">
+            <div class="flex items-center gap-2 bg-slate-900/90 text-white px-3 py-1.5 rounded-full text-xs font-semibold border border-slate-700">
+                <button onclick="adjustZoom(-0.25)" class="px-2 py-0.5 hover:bg-slate-700 rounded cursor-pointer">−</button>
+                <span id="zoom-level-label" class="font-mono w-12 text-center">100%</span>
+                <button onclick="adjustZoom(0.25)" class="px-2 py-0.5 hover:bg-slate-700 rounded cursor-pointer">+</button>
+                <button onclick="resetZoom()" class="px-2 py-0.5 hover:bg-slate-700 rounded cursor-pointer">Reset</button>
+                <button onclick="closeZoomModal()" class="ml-2 px-2 py-0.5 bg-rose-600 hover:bg-rose-700 rounded cursor-pointer">✕</button>
             </div>
-            <div class="px-5 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                <div class="flex items-center gap-2">
-                    <span class="font-semibold">PDF Page:</span>
-                    <select id="crop-page-select" onchange="loadCropEditorPage(parseInt(this.value, 10))" class="rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-semibold outline-none"></select>
-                </div>
-                <span id="crop-coords-readout" class="text-slate-500">Drag to select</span>
-            </div>
-            <div class="flex-1 overflow-auto bg-slate-200/70 dark:bg-slate-950 p-4 flex items-start justify-center">
-                <div id="crop-canvas-container" class="relative inline-block shadow-md bg-white cursor-crosshair">
-                    <canvas id="crop-editor-canvas" class="max-w-full h-auto block"></canvas>
-                    <div id="crop-selection-rect" class="hidden absolute border-2 border-indigo-600 bg-indigo-500/15 pointer-events-none"></div>
-                </div>
-            </div>
-            <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
-                <button onclick="removeDiagram(cropTargetQIndex); closeCropEditorModal();" class="px-3.5 py-2 rounded-xl border border-rose-200 dark:border-rose-800 text-rose-600 text-xs font-semibold cursor-pointer">Remove Diagram</button>
-                <div class="flex items-center gap-2">
-                    <button onclick="closeCropEditorModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer">Cancel</button>
-                    <button onclick="applyManualCrop()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">Save Diagram</button>
-                </div>
+            <div class="overflow-auto max-h-[80vh] max-w-full bg-white rounded-2xl p-3 shadow-2xl">
+                <img id="zoom-modal-img" src="" alt="Zoomed Diagram" class="origin-top-left transition-transform duration-150 rounded-lg max-w-none" style="transform: scale(1);">
             </div>
         </div>
     </div>
@@ -669,37 +741,33 @@
          APPLICATION JAVASCRIPT
     ====================================================================== -->
     <script>
-        // PDF.js worker setup (exact matching version 3.11.174)
         if (window.pdfjsLib) {
             pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         }
 
-        // -----------------------------------------------------------------
-        // CONSTANTS & DEFAULTS (ZERO HARDCODED API KEYS)
-        // -----------------------------------------------------------------
-        const STORE_KEY_CONFIG = 'dpp_arena_byo_config_v1';
-        const STORE_KEY_ATTEMPT = 'dpp_arena_active_attempt_v1';
-        const DB_NAME = 'dpp_arena_library_v1';
+        const STORE_KEY_CONFIG = 'dpp_arena_byo_config_v2';
+        const STORE_KEY_ATTEMPT = 'dpp_arena_active_attempt_v2';
+        const DB_NAME = 'dpp_arena_library_v2';
         const DB_STORE = 'quizzes';
+        const OPTION_KEYS = ['A', 'B', 'C', 'D'];
 
         const OPENAI_PRESETS = [
-            { label: 'OpenRouter', url: 'https://openrouter.ai/api/v1', model: 'google/gemini-2.5-flash', hint: 'Hundreds of vision models' },
-            { label: 'OpenAI', url: 'https://api.openai.com/v1', model: 'gpt-4o-mini', hint: '' },
-            { label: 'Groq', url: 'https://api.groq.com/openai/v1', model: 'meta-llama/llama-4-scout-17b-16e-instruct', hint: '' },
-            { label: 'Gemini (Compat)', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite', hint: '' },
-            { label: 'Local Ollama', url: 'http://localhost:11434/v1', model: 'llava', hint: 'No key needed' },
-            { label: 'Custom URL', url: '', model: '', hint: 'LM Studio, proxy, self-hosted' }
+            { label: 'OpenRouter', url: 'https://openrouter.ai/api/v1', model: 'google/gemini-2.5-flash' },
+            { label: 'OpenAI', url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+            { label: 'Groq', url: 'https://api.groq.com/openai/v1', model: 'meta-llama/llama-4-scout-17b-16e-instruct' },
+            { label: 'Gemini (Compat)', url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-3.5-flash-lite' },
+            { label: 'Local Ollama', url: 'http://localhost:11434/v1', model: 'llava' },
+            { label: 'Custom URL', url: '', model: '' }
         ];
-
         const GEMINI_MODEL_CHIPS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.1-flash-lite'];
 
         function getDefaultConfig() {
             return {
-                activeProvider: 'openai',
+                activeProvider: 'gemini',
                 drafts: {
-                    openai: { baseUrl: 'https://openrouter.ai/api/v1', apiKey: '', model: '', batchSize: 1, customHeaders: '' },
-                    gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta', apiKey: '', model: 'gemini-3.5-flash-lite', batchSize: 1, customHeaders: '' },
-                    anthropic: { baseUrl: 'https://api.anthropic.com/v1', apiKey: '', model: 'claude-sonnet-4-6', batchSize: 1, customHeaders: '' }
+                    gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta', apiKey: '', model: 'gemini-3.5-flash-lite', batchSize: 2, overlapEnabled: true, customHeaders: '' },
+                    openai: { baseUrl: 'https://openrouter.ai/api/v1', apiKey: '', model: 'google/gemini-2.5-flash', batchSize: 2, overlapEnabled: true, customHeaders: '' },
+                    anthropic: { baseUrl: 'https://api.anthropic.com/v1', apiKey: '', model: 'claude-sonnet-4-6', batchSize: 2, overlapEnabled: true, customHeaders: '' }
                 }
             };
         }
@@ -711,10 +779,10 @@
                 const parsed = JSON.parse(raw);
                 const def = getDefaultConfig();
                 return {
-                    activeProvider: parsed.activeProvider || 'openai',
+                    activeProvider: parsed.activeProvider || 'gemini',
                     drafts: {
-                        openai: { ...def.drafts.openai, ...(parsed.drafts?.openai || {}) },
                         gemini: { ...def.drafts.gemini, ...(parsed.drafts?.gemini || {}) },
+                        openai: { ...def.drafts.openai, ...(parsed.drafts?.openai || {}) },
                         anthropic: { ...def.drafts.anthropic, ...(parsed.drafts?.anthropic || {}) }
                     }
                 };
@@ -722,19 +790,19 @@
                 return getDefaultConfig();
             }
         }
-
-        function persistConfig(cfg) {
-            localStorage.setItem(STORE_KEY_CONFIG, JSON.stringify(cfg));
-        }
+        function persistConfig() { localStorage.setItem(STORE_KEY_CONFIG, JSON.stringify(aiConfig)); }
 
         let aiConfig = loadConfig();
         let currentModalTab = aiConfig.activeProvider;
 
-        // Session State
+        // Runtime State
         let selectedPdfFile = null;
-        let renderedPages = []; // In-session 2.0x canvases + jpegDataUrl
+        let renderedPages = []; // [{ pageIndex, canvas, jpegDataUrl, width, height }]
         let extractionAbortController = null;
         let extractionCancelled = false;
+        let pendingBatches = [];
+        let failedBatchIdx = -1;
+        let mergedQuestionsInProgress = [];
 
         let quizData = null;
         let userStates = [];
@@ -744,8 +812,12 @@
         let timerInterval = null;
         let currentReviewFilter = 'all';
 
+        // Zoom Lightbox state
+        let zoomScale = 1;
+
         // Crop editor state
         let cropTargetQIndex = 0;
+        let cropActiveSlot = 'Q'; // 'Q' | 'A' | 'B' | 'C' | 'D'
         let cropCurrentPageIdx = 0;
         let isDraggingCrop = false;
         let cropStart = { x: 0, y: 0 };
@@ -753,7 +825,7 @@
         let cropEventsBound = false;
 
         // -----------------------------------------------------------------
-        // SECURITY: SAFE HTML ESCAPING BEFORE KATEX
+        // SECURITY: HTML ESCAPING BEFORE KATEX
         // -----------------------------------------------------------------
         function escapeHtml(str) {
             return String(str ?? '')
@@ -763,12 +835,11 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
         }
-
-        function renderSafeMath(containerEl, rawText) {
-            if (!containerEl) return;
-            containerEl.innerHTML = escapeHtml(rawText).replace(/\n/g, '<br>');
+        function renderSafeMath(el, rawText) {
+            if (!el) return;
+            el.innerHTML = escapeHtml(rawText).replace(/\n/g, '<br>');
             if (window.renderMathInElement) {
-                renderMathInElement(containerEl, {
+                renderMathInElement(el, {
                     delimiters: [
                         { left: '$$', right: '$$', display: true },
                         { left: '$', right: '$', display: false },
@@ -779,57 +850,45 @@
                 });
             }
         }
-
         function isLocalhostUrl(urlStr) {
             try {
                 const u = new URL(urlStr);
-                return u.hostname === 'localhost' || u.hostname === '127.0.0.1' || u.hostname === '::1';
-            } catch {
-                return false;
-            }
+                return ['localhost', '127.0.0.1', '::1'].includes(u.hostname);
+            } catch { return false; }
         }
-
         function showToast(msg) {
             const box = document.getElementById('toast-box');
             document.getElementById('toast-text').textContent = msg;
-            box.classList.remove('hidden');
-            box.classList.add('flex');
+            box.classList.remove('hidden'); box.classList.add('flex');
             setTimeout(() => { box.classList.add('hidden'); box.classList.remove('flex'); }, 3000);
         }
 
         // -----------------------------------------------------------------
-        // THEME TOGGLE
+        // THEME
         // -----------------------------------------------------------------
         function initTheme() {
             const saved = localStorage.getItem('dpp_arena_theme');
             const isDark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
             document.documentElement.classList.toggle('dark', isDark);
-            updateThemeIcons(isDark);
+            document.getElementById('theme-icon-moon').classList.toggle('hidden', isDark);
+            document.getElementById('theme-icon-sun').classList.toggle('hidden', !isDark);
         }
         function toggleTheme() {
             const isDark = document.documentElement.classList.toggle('dark');
             localStorage.setItem('dpp_arena_theme', isDark ? 'dark' : 'light');
-            updateThemeIcons(isDark);
-        }
-        function updateThemeIcons(isDark) {
-            const m = document.getElementById('theme-icon-moon');
-            const s = document.getElementById('theme-icon-sun');
-            if (m && s) { m.classList.toggle('hidden', isDark); s.classList.toggle('hidden', !isDark); }
+            document.getElementById('theme-icon-moon').classList.toggle('hidden', isDark);
+            document.getElementById('theme-icon-sun').classList.toggle('hidden', !isDark);
         }
 
         // -----------------------------------------------------------------
-        // HEADER API STATUS PILL
+        // API SETTINGS MODAL
         // -----------------------------------------------------------------
-        function getActiveDraft() {
-            return aiConfig.drafts[aiConfig.activeProvider];
-        }
-
+        function getActiveDraft() { return aiConfig.drafts[aiConfig.activeProvider]; }
         function isProviderConfigured(provider, draft) {
             if (!draft.baseUrl?.trim() || !draft.model?.trim()) return false;
             if (provider === 'openai' && isLocalhostUrl(draft.baseUrl.trim())) return true;
             return Boolean(draft.apiKey?.trim());
         }
-
         function updateHeaderApiPill() {
             const pill = document.getElementById('header-api-pill');
             const dot = document.getElementById('header-api-dot');
@@ -847,41 +906,31 @@
                 dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0';
                 label.textContent = 'API Not Configured';
             }
+            document.getElementById('upload-overlap-summary').textContent = `${d.overlapEnabled !== false ? '1-page overlap enabled' : 'Overlap OFF'} • Batch: ${d.batchSize || 2} page(s) • Solutions on-demand`;
         }
 
-        // -----------------------------------------------------------------
-        // UNIVERSAL AI API SETTINGS MODAL
-        // -----------------------------------------------------------------
         function openSettingsModal(inlineMsg = '') {
             currentModalTab = aiConfig.activeProvider;
             const promptEl = document.getElementById('settings-inline-prompt');
-            if (inlineMsg) {
-                promptEl.textContent = inlineMsg;
-                promptEl.classList.remove('hidden');
-            } else {
-                promptEl.classList.add('hidden');
-            }
+            promptEl.textContent = inlineMsg;
+            promptEl.classList.toggle('hidden', !inlineMsg);
             document.getElementById('test-conn-result').classList.add('hidden');
             renderSettingsTab(currentModalTab);
-            const m = document.getElementById('settings-modal');
-            m.classList.remove('hidden'); m.classList.add('flex');
+            const m = document.getElementById('settings-modal'); m.classList.remove('hidden'); m.classList.add('flex');
             lucide.createIcons();
         }
         function closeSettingsModal() {
-            const m = document.getElementById('settings-modal');
-            m.classList.add('hidden'); m.classList.remove('flex');
+            const m = document.getElementById('settings-modal'); m.classList.add('hidden'); m.classList.remove('flex');
         }
-
         function switchProviderTab(tab) {
             saveDraftForCurrentTab();
             currentModalTab = tab;
             renderSettingsTab(tab);
         }
-
         function renderSettingsTab(tab) {
             const activeCls = 'py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-xs';
             const idleCls = 'py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
-            ['openai', 'gemini', 'anthropic'].forEach(t => {
+            ['gemini', 'openai', 'anthropic'].forEach(t => {
                 document.getElementById(`prov-tab-${t}`).className = t === tab ? activeCls : idleCls;
             });
 
@@ -889,7 +938,8 @@
             document.getElementById('cfg-base-url').value = draft.baseUrl || '';
             document.getElementById('cfg-api-key').value = draft.apiKey || '';
             document.getElementById('cfg-model-id').value = draft.model || '';
-            document.getElementById('cfg-batch-size').value = String(draft.batchSize || 1);
+            document.getElementById('cfg-batch-size').value = String(draft.batchSize || 2);
+            document.getElementById('cfg-overlap-enabled').checked = draft.overlapEnabled !== false;
             document.getElementById('cfg-custom-headers').value = draft.customHeaders || '';
 
             const presetsEl = document.getElementById('provider-presets-area');
@@ -900,9 +950,8 @@
                 keyHint.textContent = 'Optional for localhost / 127.0.0.1';
                 presetsEl.innerHTML = `<label class="block text-xs font-semibold text-slate-600 dark:text-slate-400">Endpoint Presets</label>
                     <div class="flex flex-wrap gap-1.5">${OPENAI_PRESETS.map((p, i) => `
-                        <button type="button" onclick="applyOpenAiPreset(${i})" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-indigo-400 text-[11px] font-semibold cursor-pointer" title="${escapeHtml(p.hint || p.url)}">${escapeHtml(p.label)}</button>
-                    `).join('')}</div>
-                    <p class="text-[11px] text-slate-500">Tip: OpenRouter works with hundreds of vision models from a single key.</p>`;
+                        <button type="button" onclick="applyOpenAiPreset(${i})" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-indigo-400 text-[11px] font-semibold cursor-pointer">${escapeHtml(p.label)}</button>
+                    `).join('')}</div>`;
                 chipsEl.innerHTML = '';
             } else if (tab === 'gemini') {
                 keyHint.textContent = 'Sent via x-goog-api-key header';
@@ -911,25 +960,20 @@
                     <button type="button" onclick="setModelChip('${m}')" class="px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-mono font-semibold cursor-pointer">${m}</button>
                 `).join('');
             } else {
-                keyHint.textContent = 'Sent via x-api-key (direct browser CORS enabled)';
+                keyHint.textContent = 'Sent via x-api-key (CORS direct enabled)';
                 presetsEl.innerHTML = '';
                 chipsEl.innerHTML = ['claude-sonnet-4-6', 'claude-opus-4-6'].map(m => `
                     <button type="button" onclick="setModelChip('${m}')" class="px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[11px] font-mono font-semibold cursor-pointer">${m}</button>
                 `).join('');
             }
         }
-
         function applyOpenAiPreset(idx) {
-            const p = OPENAI_PRESETS[idx];
-            if (!p) return;
+            const p = OPENAI_PRESETS[idx]; if (!p) return;
             document.getElementById('cfg-base-url').value = p.url;
             if (p.model) document.getElementById('cfg-model-id').value = p.model;
             saveDraftForCurrentTab();
         }
-        function setModelChip(modelId) {
-            document.getElementById('cfg-model-id').value = modelId;
-            saveDraftForCurrentTab();
-        }
+        function setModelChip(m) { document.getElementById('cfg-model-id').value = m; saveDraftForCurrentTab(); }
         function toggleCfgKeyVisibility() {
             const inp = document.getElementById('cfg-api-key');
             inp.type = inp.type === 'password' ? 'text' : 'password';
@@ -939,54 +983,48 @@
                 baseUrl: document.getElementById('cfg-base-url').value.trim(),
                 apiKey: document.getElementById('cfg-api-key').value.trim(),
                 model: document.getElementById('cfg-model-id').value.trim(),
-                batchSize: parseInt(document.getElementById('cfg-batch-size').value, 10) || 1,
+                batchSize: parseInt(document.getElementById('cfg-batch-size').value, 10) || 2,
+                overlapEnabled: document.getElementById('cfg-overlap-enabled').checked,
                 customHeaders: document.getElementById('cfg-custom-headers').value.trim()
             };
-            persistConfig(aiConfig);
+            persistConfig();
         }
         function saveActiveSettings() {
             saveDraftForCurrentTab();
             aiConfig.activeProvider = currentModalTab;
-            persistConfig(aiConfig);
+            persistConfig();
             updateHeaderApiPill();
             closeSettingsModal();
-            showToast('AI API settings saved locally!');
+            showToast('AI API settings saved!');
         }
         function clearCurrentSavedKey() {
             document.getElementById('cfg-api-key').value = '';
             saveDraftForCurrentTab();
             updateHeaderApiPill();
-            showToast('Saved API key cleared.');
+            showToast('API key cleared.');
         }
 
         // -----------------------------------------------------------------
-        // UNIVERSAL WIRE FORMAT CALLER (OPENAI / GEMINI / ANTHROPIC)
+        // UNIVERSAL MULTIMODAL WIRE CALLER (WITH LABELED INTERLEAVED IMAGES)
         // -----------------------------------------------------------------
         function parseCustomHeaders(jsonStr) {
             if (!jsonStr || !jsonStr.trim()) return {};
             const obj = JSON.parse(jsonStr);
-            if (typeof obj !== 'object' || Array.isArray(obj) || obj === null) {
-                throw new Error('Custom HTTP Headers must be a JSON object.');
-            }
+            if (typeof obj !== 'object' || Array.isArray(obj) || obj === null) throw new Error('Custom headers must be a JSON object.');
             return obj;
         }
-
         function formatApiError(err, baseUrl) {
             const msg = String(err?.message || err);
             let tip = '';
-            if (/Failed to fetch|NetworkError|CORS/i.test(msg)) {
-                tip = `Browser could not reach ${baseUrl}. Check your Base URL, verify the server is running, or note that some custom APIs block direct browser CORS (try OpenRouter or Google Gemini Native).`;
-            } else if (/401|403/.test(msg)) {
-                tip = 'Authentication failed (401/403). Double-check your API key and permissions.';
-            } else if (/404/.test(msg)) {
-                tip = 'Endpoint or model not found (404). Verify Base URL (no trailing slash issues) and exact Model ID.';
-            } else if (/429/.test(msg)) {
-                tip = 'Rate limit / quota exceeded (429). Wait a moment or try 1 page per batch.';
-            }
+            if (/Failed to fetch|NetworkError|CORS/i.test(msg)) tip = `Browser could not reach ${baseUrl}. Try Google Gemini Native or OpenRouter if this endpoint blocks browser CORS.`;
+            else if (/401|403/.test(msg)) tip = 'Authentication failed (401/403). Check your API key (new keys can take ~1 minute to activate).';
+            else if (/404/.test(msg)) tip = 'Endpoint or model not found (404). Verify Base URL and Model ID.';
+            else if (/429/.test(msg)) tip = 'Rate limit / quota hit (429). Wait a moment and click Retry Failed Batch.';
             return { msg, tip };
         }
 
-        async function callUniversalAI({ provider, draft, promptText, imageDataUrls = [], signal = null }) {
+        // labeledImages: [{ label: "IMAGE (PDF page_index = 1, physical Page 2 of 5):", dataUrl }]
+        async function callUniversalAI({ provider, draft, promptText, labeledImages = [], signal = null }) {
             const baseUrl = (draft.baseUrl || '').replace(/\/+$/, '');
             const apiKey = (draft.apiKey || '').trim();
             const model = (draft.model || '').trim();
@@ -994,45 +1032,19 @@
             if (!model) throw new Error('Model ID is required.');
             const customHeaders = parseCustomHeaders(draft.customHeaders);
 
-            if (provider === 'openai') {
-                const headers = { 'Content-Type': 'application/json', ...customHeaders };
-                if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
-                else if (!isLocalhostUrl(baseUrl)) throw new Error('API Key is required for non-localhost endpoints.');
-
-                const content = [{ type: 'text', text: promptText }];
-                imageDataUrls.forEach(dataUrl => {
-                    content.push({ type: 'image_url', image_url: { url: dataUrl } });
-                });
-
-                const res = await fetch(`${baseUrl}/chat/completions`, {
-                    method: 'POST',
-                    headers,
-                    signal,
-                    body: JSON.stringify({ model, messages: [{ role: 'user', content }] })
-                });
-                const bodyText = await res.text();
-                if (!res.ok) throw new Error(`HTTP ${res.status}: ${bodyText.slice(0, 400)}`);
-                const json = JSON.parse(bodyText);
-                const text = json?.choices?.[0]?.message?.content;
-                if (!text) throw new Error('Empty response from OpenAI-compatible endpoint.');
-                return text;
-            }
-
             if (provider === 'gemini') {
                 if (!apiKey) throw new Error('Gemini API Key is required.');
                 const headers = { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey, ...customHeaders };
                 const parts = [{ text: promptText }];
-                imageDataUrls.forEach(dataUrl => {
-                    const [meta, b64] = dataUrl.split(',');
+                labeledImages.forEach(item => {
+                    parts.push({ text: item.label });
+                    const [meta, b64] = item.dataUrl.split(',');
                     const mimeType = meta.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
                     parts.push({ inlineData: { mimeType, data: b64 } });
                 });
-
-                // Strictly NO legacy sampling parameters (temperature, topP, topK, frequencyPenalty, presencePenalty)
+                // Strictly omit legacy sampling parameters
                 const res = await fetch(`${baseUrl}/models/${encodeURIComponent(model)}:generateContent`, {
-                    method: 'POST',
-                    headers,
-                    signal,
+                    method: 'POST', headers, signal,
                     body: JSON.stringify({ contents: [{ role: 'user', parts }] })
                 });
                 const bodyText = await res.text();
@@ -1043,27 +1055,44 @@
                 return text;
             }
 
+            if (provider === 'openai') {
+                const headers = { 'Content-Type': 'application/json', ...customHeaders };
+                if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+                else if (!isLocalhostUrl(baseUrl)) throw new Error('API Key is required for non-localhost endpoints.');
+
+                const content = [{ type: 'text', text: promptText }];
+                labeledImages.forEach(item => {
+                    content.push({ type: 'text', text: item.label });
+                    content.push({ type: 'image_url', image_url: { url: item.dataUrl } });
+                });
+                const res = await fetch(`${baseUrl}/chat/completions`, {
+                    method: 'POST', headers, signal,
+                    body: JSON.stringify({ model, messages: [{ role: 'user', content }] })
+                });
+                const bodyText = await res.text();
+                if (!res.ok) throw new Error(`HTTP ${res.status}: ${bodyText.slice(0, 400)}`);
+                const json = JSON.parse(bodyText);
+                const text = json?.choices?.[0]?.message?.content;
+                if (!text) throw new Error('Empty response from OpenAI-compatible API.');
+                return text;
+            }
+
             if (provider === 'anthropic') {
                 if (!apiKey) throw new Error('Anthropic API Key is required.');
                 const headers = {
-                    'Content-Type': 'application/json',
-                    'x-api-key': apiKey,
-                    'anthropic-version': '2023-06-01',
-                    'anthropic-dangerous-direct-browser-access': 'true',
+                    'Content-Type': 'application/json', 'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true',
                     ...customHeaders
                 };
-                const content = [];
-                imageDataUrls.forEach(dataUrl => {
-                    const [meta, b64] = dataUrl.split(',');
+                const content = [{ type: 'text', text: promptText }];
+                labeledImages.forEach(item => {
+                    content.push({ type: 'text', text: item.label });
+                    const [meta, b64] = item.dataUrl.split(',');
                     const media_type = meta.match(/data:([^;]+)/)?.[1] || 'image/jpeg';
                     content.push({ type: 'image', source: { type: 'base64', media_type, data: b64 } });
                 });
-                content.push({ type: 'text', text: promptText });
-
                 const res = await fetch(`${baseUrl}/messages`, {
-                    method: 'POST',
-                    headers,
-                    signal,
+                    method: 'POST', headers, signal,
                     body: JSON.stringify({ model, max_tokens: 4096, messages: [{ role: 'user', content }] })
                 });
                 const bodyText = await res.text();
@@ -1073,7 +1102,6 @@
                 if (!text) throw new Error('Empty response from Anthropic API.');
                 return text;
             }
-
             throw new Error(`Unsupported provider: ${provider}`);
         }
 
@@ -1083,61 +1111,249 @@
             const resBox = document.getElementById('test-conn-result');
             const btn = document.getElementById('btn-test-conn');
             btn.disabled = true; btn.textContent = 'Testing...';
-            resBox.classList.remove('hidden');
             resBox.className = 'rounded-xl p-3 text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
-            resBox.textContent = 'Sending minimal live ping...';
-
+            resBox.textContent = 'Sending live ping...';
             const t0 = performance.now();
             try {
-                const reply = await callUniversalAI({
-                    provider: currentModalTab,
-                    draft,
-                    promptText: 'Reply with only the word OK.',
-                    imageDataUrls: []
-                });
-                const ms = Math.round(performance.now() - t0);
+                const reply = await callUniversalAI({ provider: currentModalTab, draft, promptText: 'Reply with only the word OK.', labeledImages: [] });
                 resBox.className = 'rounded-xl p-3 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200';
-                resBox.textContent = `Connected in ${ms} ms! Response: "${reply.trim().slice(0, 60)}"`;
+                resBox.textContent = `Connected in ${Math.round(performance.now() - t0)} ms! Reply: "${reply.trim().slice(0, 50)}"`;
             } catch (err) {
                 const { msg, tip } = formatApiError(err, draft.baseUrl);
                 resBox.className = 'rounded-xl p-3 text-xs font-medium bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 space-y-1';
-                resBox.innerHTML = `<div class="font-bold">Connection failed: ${escapeHtml(msg)}</div>${tip ? `<div>${escapeHtml(tip)}</div>` : ''}`;
+                resBox.innerHTML = `<div class="font-bold">Failed: ${escapeHtml(msg)}</div>${tip ? `<div>${escapeHtml(tip)}</div>` : ''}`;
             } finally {
                 btn.disabled = false; btn.textContent = 'Test Connection';
             }
         }
 
         // -----------------------------------------------------------------
-        // ROBUST JSON PARSER
+        // SAFE JSON PARSER (FENCES + FIRST { / [ + TRAILING COMMAS)
         // -----------------------------------------------------------------
         function parseJsonFromAiText(rawText) {
-            let cleaned = String(rawText || '').trim();
-            // Strip markdown code fences if present
-            cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
-            // Attempt direct parse
-            try { return JSON.parse(cleaned); } catch {}
-            // Try extracting outermost array [...]
-            const firstArr = cleaned.indexOf('[');
-            const lastArr = cleaned.lastIndexOf(']');
-            if (firstArr !== -1 && lastArr > firstArr) {
-                try { return JSON.parse(cleaned.slice(firstArr, lastArr + 1)); } catch {}
-            }
-            // Try extracting outermost object {...}
-            const firstObj = cleaned.indexOf('{');
-            const lastObj = cleaned.lastIndexOf('}');
-            if (firstObj !== -1 && lastObj > firstObj) {
-                try {
-                    const obj = JSON.parse(cleaned.slice(firstObj, lastObj + 1));
-                    if (Array.isArray(obj.questions)) return obj.questions;
-                } catch {}
-            }
-            const err = new Error('AI returned non-JSON output. Try a stronger vision model or 1 page per batch.');
-            err.rawSnippet = rawText.slice(0, 800);
+            let s = String(rawText || '').trim();
+            s = s.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+            const tryParse = txt => {
+                try { return JSON.parse(txt); } catch {
+                    const noTrailing = txt.replace(/,\s*([}\]])/g, '$1');
+                    return JSON.parse(noTrailing);
+                }
+            };
+            try { return tryParse(s); } catch {}
+            const fo = s.indexOf('{'), lo = s.lastIndexOf('}');
+            if (fo !== -1 && lo > fo) { try { return tryParse(s.slice(fo, lo + 1)); } catch {} }
+            const fa = s.indexOf('['), la = s.lastIndexOf(']');
+            if (fa !== -1 && la > fa) { try { return tryParse(s.slice(fa, la + 1)); } catch {} }
+            const err = new Error('AI returned non-JSON output.');
+            err.rawSnippet = s.slice(0, 800);
             throw err;
         }
 
         // -----------------------------------------------------------------
-        // UPLOAD, PDF.JS 2.0X RENDER & AUTO-CROPPING
+        // DIAGRAM SEGMENT NORMALIZATION, IOU DEDUP & VERTICAL STITCHING
+        // -----------------------------------------------------------------
+        function normalizeSegmentList(val) {
+            if (!val) return [];
+            const arr = Array.isArray(val) ? val : [val];
+            return arr.filter(seg => seg && Array.isArray(seg.bbox) && seg.bbox.length === 4)
+                .map(seg => ({
+                    page_index: Math.max(0, parseInt(seg.page_index, 10) || 0),
+                    bbox: seg.bbox.map(Number)
+                }))
+                .filter(seg => !seg.bbox.some(Number.isNaN) && seg.bbox[2] > seg.bbox[0] && seg.bbox[3] > seg.bbox[1]);
+        }
+
+        function computeIoU(a, b) {
+            const [ay1, ax1, ay2, ax2] = a;
+            const [by1, bx1, by2, bx2] = b;
+            const iy1 = Math.max(ay1, by1), ix1 = Math.max(ax1, bx1);
+            const iy2 = Math.min(ay2, by2), ix2 = Math.min(ax2, bx2);
+            const inter = Math.max(0, iy2 - iy1) * Math.max(0, ix2 - ix1);
+            if (inter === 0) return 0;
+            const areaA = (ay2 - ay1) * (ax2 - ax1);
+            const areaB = (by2 - by1) * (bx2 - bx1);
+            return inter / (areaA + areaB - inter);
+        }
+
+        function mergeSegmentArrays(existingArr, incomingArr) {
+            const out = [...(existingArr || [])];
+            (incomingArr || []).forEach(seg => {
+                // ALWAYS keep segments from different page_index values!
+                const isDup = out.some(e => e.page_index === seg.page_index && computeIoU(e.bbox, seg.bbox) > 0.65);
+                if (!isDup) out.push(seg);
+            });
+            return out.sort((a, b) => a.page_index !== b.page_index ? a.page_index - b.page_index : a.bbox[0] - b.bbox[0]);
+        }
+
+        function cropSegmentToCanvas(pageObj, bbox, padPx = 14) {
+            if (!pageObj || !Array.isArray(bbox) || bbox.length !== 4) return null;
+            const [ymin, xmin, ymax, xmax] = bbox.map(Number);
+            const sx = Math.max(0, Math.floor((xmin / 1000) * pageObj.width) - padPx);
+            const sy = Math.max(0, Math.floor((ymin / 1000) * pageObj.height) - padPx);
+            const ex = Math.min(pageObj.width, Math.ceil((xmax / 1000) * pageObj.width) + padPx);
+            const ey = Math.min(pageObj.height, Math.ceil((ymax / 1000) * pageObj.height) + padPx);
+            const cw = ex - sx, ch = ey - sy;
+            if (cw < 20 || ch < 20) return null;
+            const c = document.createElement('canvas');
+            c.width = cw; c.height = ch;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+            ctx.drawImage(pageObj.canvas, sx, sy, cw, ch, 0, 0, cw, ch);
+            return c;
+        }
+
+        function stitchSegmentsToDataUrl(segments) {
+            const canvases = (segments || [])
+                .map(seg => cropSegmentToCanvas(renderedPages[seg.page_index], seg.bbox, 14))
+                .filter(Boolean);
+            if (!canvases.length) return null;
+            if (canvases.length === 1) return canvases[0].toDataURL('image/jpeg', 0.90);
+
+            const spacer = 12;
+            const maxW = Math.max(...canvases.map(c => c.width));
+            const totalH = canvases.reduce((sum, c) => sum + c.height, 0) + spacer * (canvases.length - 1);
+            const out = document.createElement('canvas');
+            out.width = maxW; out.height = totalH;
+            const ctx = out.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, maxW, totalH);
+
+            let y = 0;
+            canvases.forEach((c, idx) => {
+                const x = Math.round((maxW - c.width) / 2);
+                ctx.drawImage(c, x, y);
+                y += c.height;
+                if (idx < canvases.length - 1) {
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(20, y + spacer / 2);
+                    ctx.lineTo(maxW - 20, y + spacer / 2);
+                    ctx.stroke();
+                    y += spacer;
+                }
+            });
+            return out.toDataURL('image/jpeg', 0.90);
+        }
+
+        function stitchTwoDataUrls(topUrl, bottomUrl) {
+            return new Promise((resolve) => {
+                const img1 = new Image();
+                const img2 = new Image();
+                let loaded = 0;
+                const onLoad = () => {
+                    loaded++;
+                    if (loaded < 2) return;
+                    const spacer = 12;
+                    const maxW = Math.max(img1.width, img2.width);
+                    const out = document.createElement('canvas');
+                    out.width = maxW; out.height = img1.height + spacer + img2.height;
+                    const ctx = out.getContext('2d');
+                    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, out.width, out.height);
+                    ctx.drawImage(img1, Math.round((maxW - img1.width) / 2), 0);
+                    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(20, img1.height + spacer / 2);
+                    ctx.lineTo(maxW - 20, img1.height + spacer / 2);
+                    ctx.stroke();
+                    ctx.drawImage(img2, Math.round((maxW - img2.width) / 2), img1.height + spacer);
+                    resolve(out.toDataURL('image/jpeg', 0.90));
+                };
+                img1.onload = onLoad; img2.onload = onLoad;
+                img1.src = topUrl; img2.src = bottomUrl;
+            });
+        }
+
+        function normalizeQuestionFromAi(raw) {
+            const qText = raw.question_text || raw.question || '';
+            const opts = { A: '', B: '', C: '', D: '' };
+            OPTION_KEYS.forEach(k => { opts[k] = String(raw.options?.[k] ?? '').trim(); });
+
+            // Support legacy single page_index + diagram_bbox AND new multi-page question_diagrams
+            let qSegs = normalizeSegmentList(raw.question_diagrams);
+            if (!qSegs.length && raw.diagram_bbox && raw.page_index !== undefined) {
+                qSegs = normalizeSegmentList({ page_index: raw.page_index, bbox: raw.diagram_bbox });
+            }
+
+            const optSegs = { A: [], B: [], C: [], D: [] };
+            if (raw.option_diagrams && typeof raw.option_diagrams === 'object') {
+                OPTION_KEYS.forEach(k => { optSegs[k] = normalizeSegmentList(raw.option_diagrams[k]); });
+            }
+
+            const ans = String(raw.correct_option || '').toUpperCase();
+            return {
+                q_no: parseInt(raw.q_no, 10) || null,
+                is_continuation: Boolean(raw.is_continuation),
+                question_text: qText,
+                options: opts,
+                correct_option: OPTION_KEYS.includes(ans) ? ans : null,
+                subject: raw.subject || raw.subject_tag || 'General',
+                topic: raw.topic || raw.topic_tag || '',
+                difficulty: ['easy', 'medium', 'hard'].includes(String(raw.difficulty).toLowerCase()) ? String(raw.difficulty).toLowerCase() : 'medium',
+                solution: raw.solution || '',
+                question_diagrams: qSegs,
+                option_diagrams: optSegs,
+                diagram_data_url: null,
+                option_diagram_urls: { A: null, B: null, C: null, D: null }
+            };
+        }
+
+        function mergeQuestionBatch(existingList, rawBatchArray) {
+            const normText = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 32);
+
+            rawBatchArray.forEach(rawItem => {
+                const inc = normalizeQuestionFromAi(rawItem);
+                const incPrefix = normText(inc.question_text);
+
+                // Match by q_no (or normalized text prefix if q_no matches/collides or continuation)
+                let matchIdx = -1;
+                if (inc.q_no !== null) {
+                    matchIdx = existingList.findIndex(e => e.q_no === inc.q_no && (!incPrefix || !normText(e.question_text) || normText(e.question_text).slice(0, 18) === incPrefix.slice(0, 18) || inc.is_continuation));
+                }
+                if (matchIdx === -1 && incPrefix.length >= 16) {
+                    matchIdx = existingList.findIndex(e => normText(e.question_text) === incPrefix);
+                }
+
+                if (matchIdx === -1) {
+                    existingList.push(inc);
+                } else {
+                    const ex = existingList[matchIdx];
+                    if (inc.question_text.length > ex.question_text.length) ex.question_text = inc.question_text;
+                    OPTION_KEYS.forEach(k => {
+                        if (inc.options[k] && (!ex.options[k] || inc.options[k].length > ex.options[k].length)) {
+                            ex.options[k] = inc.options[k];
+                        }
+                        ex.option_diagrams[k] = mergeSegmentArrays(ex.option_diagrams[k], inc.option_diagrams[k]);
+                    });
+                    ex.question_diagrams = mergeSegmentArrays(ex.question_diagrams, inc.question_diagrams);
+                    if (!ex.correct_option && inc.correct_option) ex.correct_option = inc.correct_option;
+                    if (!ex.topic && inc.topic) ex.topic = inc.topic;
+                }
+            });
+            return existingList;
+        }
+
+        // -----------------------------------------------------------------
+        // SLIDING-WINDOW 1-PAGE OVERLAP BATCH BUILDER
+        // -----------------------------------------------------------------
+        function buildSlidingWindowBatches(totalPages, batchSize, overlapEnabled) {
+            const batches = [];
+            if (totalPages <= 0) return batches;
+            const size = Math.max(1, Math.min(5, batchSize || 2));
+            const step = (overlapEnabled && size >= 2 && totalPages > size) ? (size - 1) : size;
+            let start = 0;
+            while (start < totalPages) {
+                const end = Math.min(totalPages, start + size);
+                const indices = [];
+                for (let i = start; i < end; i++) indices.push(i);
+                batches.push(indices);
+                if (end === totalPages) break;
+                start += step;
+            }
+            return batches;
+        }
+
+        // -----------------------------------------------------------------
+        // UPLOAD, RENDER PDF & EXECUTE EXTRACTION
         // -----------------------------------------------------------------
         function onMarkingPresetChange() {
             const val = document.getElementById('marking-preset').value;
@@ -1147,48 +1363,34 @@
         }
         function getMarkingScheme() {
             const val = document.getElementById('marking-preset').value;
-            if (val === 'custom') {
-                return {
-                    pos: parseFloat(document.getElementById('input-pos-marks').value) || 4,
-                    neg: parseFloat(document.getElementById('input-neg-marks').value) || 0
-                };
-            }
+            if (val === 'custom') return { pos: parseFloat(document.getElementById('input-pos-marks').value) || 4, neg: parseFloat(document.getElementById('input-neg-marks').value) || 0 };
             const [p, n] = val.split(',').map(Number);
             return { pos: p, neg: n };
         }
-
         function setupDragAndDrop() {
-            const dz = document.getElementById('dropzone');
-            if (!dz) return;
-            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
-                dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); });
-            });
-            dz.addEventListener('drop', e => {
-                if (e.dataTransfer.files?.[0]) selectPdfFile(e.dataTransfer.files[0]);
-            });
+            const dz = document.getElementById('dropzone'); if (!dz) return;
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); }));
+            dz.addEventListener('drop', e => { if (e.dataTransfer.files?.[0]) selectPdfFile(e.dataTransfer.files[0]); });
         }
-        function handleFileSelect(e) {
-            if (e.target.files?.[0]) selectPdfFile(e.target.files[0]);
-        }
+        function handleFileSelect(e) { if (e.target.files?.[0]) selectPdfFile(e.target.files[0]); }
         function selectPdfFile(file) {
             hideUploadError();
-            if (file.type !== 'application/pdf') return showUploadError('Please upload a valid PDF file (.pdf).');
+            if (file.type !== 'application/pdf') return showUploadError('Please select a valid PDF (.pdf) file.');
             if (file.size > 25 * 1024 * 1024) return showUploadError('PDF exceeds 25 MB limit.');
             selectedPdfFile = file;
             document.getElementById('file-label-title').textContent = `Selected: ${file.name}`;
-            document.getElementById('file-label-sub').textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB • Ready for 2.0× scanning & auto-cropping`;
+            document.getElementById('file-label-sub').textContent = `${(file.size / 1024 / 1024).toFixed(2)} MB • Ready for overlapping multi-page scan`;
             const titleEl = document.getElementById('input-test-title');
             if (!titleEl.value.trim()) titleEl.value = file.name.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ');
         }
-
-        function showUploadError(msg, tip = '', raw = '') {
+        function showUploadError(msg, tip = '', raw = '', showBatchBtns = false) {
             document.getElementById('upload-error-text').textContent = msg;
             const tipEl = document.getElementById('upload-error-tip');
-            tipEl.textContent = tip;
-            tipEl.classList.toggle('hidden', !tip);
+            tipEl.textContent = tip; tipEl.classList.toggle('hidden', !tip);
             const rawEl = document.getElementById('upload-error-raw');
-            rawEl.textContent = raw;
-            rawEl.classList.toggle('hidden', !raw);
+            rawEl.textContent = raw; rawEl.classList.toggle('hidden', !raw);
+            document.getElementById('btn-retry-batch').classList.toggle('hidden', !showBatchBtns);
+            document.getElementById('btn-skip-continue').classList.toggle('hidden', !(showBatchBtns && mergedQuestionsInProgress.length > 0));
             document.getElementById('upload-error').classList.remove('hidden');
         }
         function hideUploadError() { document.getElementById('upload-error').classList.add('hidden'); }
@@ -1198,49 +1400,26 @@
             const pages = [];
             const thumbBox = document.getElementById('progress-thumbnails');
             thumbBox.innerHTML = '';
-
             for (let i = 1; i <= pdf.numPages; i++) {
                 if (extractionCancelled) throw new Error('Cancelled by user.');
                 document.getElementById('progress-title').textContent = `Rendering page ${i} of ${pdf.numPages}...`;
-                document.getElementById('progress-bar').style.width = `${Math.round((i / pdf.numPages) * 30)}%`;
+                document.getElementById('progress-bar').style.width = `${Math.round((i / pdf.numPages) * 28)}%`;
                 const page = await pdf.getPage(i);
                 const viewport = page.getViewport({ scale: 2.0 });
                 const canvas = document.createElement('canvas');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
+                canvas.width = viewport.width; canvas.height = viewport.height;
                 const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
                 await page.render({ canvasContext: ctx, viewport }).promise;
                 const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.85);
                 pages.push({ pageIndex: i - 1, canvas, jpegDataUrl, width: canvas.width, height: canvas.height });
 
                 const thumb = document.createElement('img');
                 thumb.src = jpegDataUrl;
-                thumb.className = 'h-16 w-auto rounded border border-indigo-200 dark:border-indigo-800 shrink-0 bg-white';
+                thumb.className = 'h-14 w-auto rounded border border-indigo-200 dark:border-indigo-800 shrink-0 bg-white';
                 thumbBox.appendChild(thumb);
             }
             return pages;
-        }
-
-        function cropDiagramFromPage(pageObj, bbox, padPct = 0.025) {
-            if (!pageObj || !Array.isArray(bbox) || bbox.length !== 4) return null;
-            const [ymin, xmin, ymax, xmax] = bbox.map(Number);
-            if ([ymin, xmin, ymax, xmax].some(Number.isNaN) || ymax <= ymin || xmax <= xmin) return null;
-            const padX = Math.round(pageObj.width * padPct);
-            const padY = Math.round(pageObj.height * padPct);
-            const sx = Math.max(0, Math.floor((xmin / 1000) * pageObj.width) - padX);
-            const sy = Math.max(0, Math.floor((ymin / 1000) * pageObj.height) - padY);
-            const ex = Math.min(pageObj.width, Math.ceil((xmax / 1000) * pageObj.width) + padX);
-            const ey = Math.min(pageObj.height, Math.ceil((ymax / 1000) * pageObj.height) + padY);
-            const cw = ex - sx, ch = ey - sy;
-            if (cw < 24 || ch < 24) return null;
-            const out = document.createElement('canvas');
-            out.width = cw; out.height = ch;
-            const ctx = out.getContext('2d');
-            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
-            ctx.drawImage(pageObj.canvas, sx, sy, cw, ch, 0, 0, cw, ch);
-            return out.toDataURL('image/png');
         }
 
         function cancelExtraction() {
@@ -1253,14 +1432,12 @@
             if (!selectedPdfFile) return showUploadError('Please select a DPP PDF file first.');
             const draft = getActiveDraft();
             if (!isProviderConfigured(aiConfig.activeProvider, draft)) {
-                openSettingsModal('Please configure an AI API provider, Base URL, Key (optional for localhost), and Model ID before extracting.');
+                openSettingsModal('Configure your AI API provider, Base URL, Key (optional for localhost), and Model ID before scanning.');
                 return;
             }
-
-            const includeSolutions = document.getElementById('toggle-include-solutions').checked;
-            const batchSize = Math.max(1, Math.min(2, draft.batchSize || 1));
             extractionCancelled = false;
-            extractionAbortController = new AbortController();
+            mergedQuestionsInProgress = [];
+            failedBatchIdx = -1;
 
             const btn = document.getElementById('btn-extract-pdf');
             const panel = document.getElementById('extraction-progress-panel');
@@ -1270,96 +1447,146 @@
 
             try {
                 renderedPages = await renderPdfPages(selectedPdfFile);
-                const allQuestions = [];
-                const totalBatches = Math.ceil(renderedPages.length / batchSize);
+                pendingBatches = buildSlidingWindowBatches(renderedPages.length, draft.batchSize || 2, draft.overlapEnabled !== false);
+                await runBatchesFromIndex(0);
+            } catch (err) {
+                const { msg, tip } = formatApiError(err, draft.baseUrl);
+                showUploadError(msg, tip, err.rawSnippet || '', false);
+                btn.disabled = false; btn.classList.remove('opacity-60');
+                panel.classList.add('hidden');
+            }
+        }
 
-                for (let b = 0; b < totalBatches; b++) {
+        async function retryFailedBatch() {
+            if (failedBatchIdx < 0) return startPdfExtraction();
+            hideUploadError();
+            const btn = document.getElementById('btn-extract-pdf');
+            const panel = document.getElementById('extraction-progress-panel');
+            btn.disabled = true; btn.classList.add('opacity-60');
+            panel.classList.remove('hidden');
+            extractionCancelled = false;
+            await runBatchesFromIndex(failedBatchIdx);
+        }
+
+        async function runBatchesFromIndex(startBatchIdx) {
+            const draft = getActiveDraft();
+            const totalPages = renderedPages.length;
+            const totalBatches = pendingBatches.length;
+            const btn = document.getElementById('btn-extract-pdf');
+            const panel = document.getElementById('extraction-progress-panel');
+            extractionAbortController = new AbortController();
+
+            const prompt = `You are a high-precision competitive exam PDF parser.
+Read ALL provided PDF page image(s) TOGETHER as a continuous document to catch questions and MCQ option sets split across page breaks.
+Return ONLY valid JSON (no markdown fences, no commentary) matching this exact schema:
+{
+  "questions": [
+    {
+      "q_no": 1,
+      "question_text": "Exact question text with LaTeX math in $...$ or $$...$$",
+      "options": { "A": "...", "B": "...", "C": "...", "D": "..." },
+      "correct_option": "B",
+      "subject": "Physics",
+      "topic": "Kinematics",
+      "difficulty": "easy | medium | hard",
+      "is_continuation": false,
+      "question_diagrams": [
+        { "page_index": 0, "bbox": [ymin, xmin, ymax, xmax] }
+      ],
+      "option_diagrams": {
+        "A": [{ "page_index": 1, "bbox": [ymin, xmin, ymax, xmax] }],
+        "B": [{ "page_index": 1, "bbox": [ymin, xmin, ymax, xmax] }],
+        "C": [{ "page_index": 2, "bbox": [ymin, xmin, ymax, xmax] }],
+        "D": [{ "page_index": 2, "bbox": [ymin, xmin, ymax, xmax] }]
+      }
+    }
+  ]
+}
+CRITICAL RULES:
+- Use the EXACT 0-based "page_index" printed in the label immediately BEFORE each image.
+- Normalized bbox is 0–1000: [ymin, xmin, ymax, xmax].
+- If options A, B, C, D contain graphs/circuits/figures/structures, extract EACH option individually inside "option_diagrams" instead of boxing all 4 together.
+- If a single figure is cut across a page break, list BOTH segments in top-to-bottom order inside the array so they stitch vertically.
+- If a question starts near the bottom of the last page and continues beyond, emit whatever options/diagrams are visible now (setting missing options to "").
+- Do NOT write step-by-step explanations. Only return correct_option (briefly solve if no answer key is visible).`;
+
+            try {
+                for (let b = startBatchIdx; b < totalBatches; b++) {
                     if (extractionCancelled) throw new Error('Cancelled by user.');
-                    const startIdx = b * batchSize;
-                    const batchPages = renderedPages.slice(startIdx, startIdx + batchSize);
-                    const pct = 30 + Math.round(((b + 1) / totalBatches) * 65);
-                    document.getElementById('progress-title').textContent = `Extracting batch ${b + 1} of ${totalBatches}...`;
-                    document.getElementById('progress-sub').textContent = `Scanning page(s) ${batchPages.map(p => p.pageIndex + 1).join(', ')}`;
-                    document.getElementById('progress-batch-label').textContent = `${b + 1} / ${totalBatches}`;
+                    failedBatchIdx = b;
+                    const pageIndices = pendingBatches[b];
+                    const rangeStr = pageIndices.length > 1 ? `pages ${pageIndices[0] + 1}–${pageIndices[pageIndices.length - 1] + 1}` : `page ${pageIndices[0] + 1}`;
+                    const pct = 28 + Math.round(((b + 1) / totalBatches) * 68);
+                    document.getElementById('progress-title').textContent = `Scanning ${rangeStr} of ${totalPages} (${draft.overlapEnabled !== false ? 'overlap enabled' : 'no overlap'})...`;
+                    document.getElementById('progress-sub').textContent = `Batch ${b + 1} of ${totalBatches}`;
                     document.getElementById('progress-bar').style.width = `${pct}%`;
 
-                    const prompt = `Extract EVERY multiple-choice question (MCQ) visible in these ${batchPages.length} PDF page image(s).
-Return ONLY a strict JSON array (no markdown fences, no prose) where each item has:
-{
-  "q_no": 1,
-  "question": "Exact question text with LaTeX math in $...$ or $$...$$",
-  "options": {"A": "...", "B": "...", "C": "...", "D": "..."},
-  "correct_option": "A" | "B" | "C" | "D" | null,
-  "solution": ${includeSolutions ? '"Concise step-by-step explanation with LaTeX"' : '""'},
-  "subject_tag": "Physics | Chemistry | Maths | Biology",
-  "topic_tag": "Specific chapter/topic",
-  "difficulty": "Easy" | "Medium" | "Hard",
-  "has_diagram": true | false,
-  "page_index": 0,
-  "diagram_bbox": [ymin, xmin, ymax, xmax]
-}
-IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) provided in this batch. If has_diagram is true, diagram_bbox MUST be normalized 0-1000 coordinates tightly wrapping ONLY the figure/graph/circuit.`;
+                    const labeledImages = pageIndices.map(pIdx => ({
+                        label: `IMAGE (PDF page_index = ${pIdx}, physical Page ${pIdx + 1} of ${totalPages}):`,
+                        dataUrl: renderedPages[pIdx].jpegDataUrl
+                    }));
 
                     const rawReply = await callUniversalAI({
                         provider: aiConfig.activeProvider,
                         draft,
                         promptText: prompt,
-                        imageDataUrls: batchPages.map(p => p.jpegDataUrl),
+                        labeledImages,
                         signal: extractionAbortController.signal
                     });
 
                     const parsed = parseJsonFromAiText(rawReply);
                     const arr = Array.isArray(parsed) ? parsed : (parsed.questions || []);
-                    arr.forEach(q => {
-                        const relIdx = Math.max(0, Math.min(batchPages.length - 1, Number(q.page_index) || 0));
-                        const globalPage = batchPages[relIdx];
-                        let diagramUrl = null;
-                        if (q.has_diagram && q.diagram_bbox && globalPage) {
-                            diagramUrl = cropDiagramFromPage(globalPage, q.diagram_bbox, 0.025);
-                        }
-                        allQuestions.push({
-                            q_no: allQuestions.length + 1,
-                            question: q.question || '',
-                            options: q.options || { A: '', B: '', C: '', D: '' },
-                            correct_option: ['A', 'B', 'C', 'D'].includes(String(q.correct_option).toUpperCase()) ? String(q.correct_option).toUpperCase() : null,
-                            solution: q.solution || '',
-                            subject_tag: q.subject_tag || 'General',
-                            topic_tag: q.topic_tag || '',
-                            difficulty: q.difficulty || 'Medium',
-                            has_diagram: Boolean(diagramUrl),
-                            page_index: globalPage.pageIndex,
-                            diagram_data_url: diagramUrl
-                        });
-                    });
+                    mergeQuestionBatch(mergedQuestionsInProgress, arr);
+                    document.getElementById('progress-found-label').textContent = `Questions found: ${mergedQuestionsInProgress.length}`;
                 }
-
-                if (allQuestions.length === 0) throw new Error('No MCQ questions were detected in this PDF.');
-                const { pos, neg } = getMarkingScheme();
-                const quiz = {
-                    id: `quiz_${Date.now()}`,
-                    title: document.getElementById('input-test-title').value.trim() || selectedPdfFile.name.replace(/\.pdf$/i, ''),
-                    duration_minutes: parseInt(document.getElementById('input-duration').value, 10) || 45,
-                    pos_marks: pos,
-                    neg_marks: neg,
-                    created_at: Date.now(),
-                    questions: allQuestions
-                };
-
-                await saveQuizToLibrary(quiz);
-                startCBTTest(quiz);
-                showToast(`Extracted ${allQuestions.length} questions!`);
+                failedBatchIdx = -1;
+                await finishWithPartialQuestions();
             } catch (err) {
                 const { msg, tip } = formatApiError(err, draft.baseUrl);
-                showUploadError(msg, tip, err.rawSnippet || '');
-            } finally {
+                showUploadError(`Batch ${failedBatchIdx + 1} failed: ${msg}`, tip, err.rawSnippet || '', true);
                 btn.disabled = false; btn.classList.remove('opacity-60');
                 panel.classList.add('hidden');
-                extractionAbortController = null;
             }
         }
 
+        async function finishWithPartialQuestions() {
+            const btn = document.getElementById('btn-extract-pdf');
+            const panel = document.getElementById('extraction-progress-panel');
+            btn.disabled = false; btn.classList.remove('opacity-60');
+            panel.classList.add('hidden');
+            if (!mergedQuestionsInProgress.length) return showUploadError('No MCQ questions were detected in this PDF.');
+
+            // Crop & vertically stitch all question + option diagrams
+            mergedQuestionsInProgress.forEach((q, idx) => {
+                q.q_no = idx + 1;
+                q.diagram_data_url = stitchSegmentsToDataUrl(q.question_diagrams);
+                q.option_diagram_urls = { A: null, B: null, C: null, D: null };
+                OPTION_KEYS.forEach(k => {
+                    q.option_diagram_urls[k] = stitchSegmentsToDataUrl(q.option_diagrams[k]);
+                });
+            });
+
+            const { pos, neg } = getMarkingScheme();
+            const quiz = {
+                id: `quiz_${Date.now()}`,
+                title: document.getElementById('input-test-title').value.trim() || selectedPdfFile?.name?.replace(/\.pdf$/i, '') || 'Extracted DPP',
+                duration_minutes: parseInt(document.getElementById('input-duration').value, 10) || 45,
+                pos_marks: pos,
+                neg_marks: neg,
+                created_at: Date.now(),
+                best_score: null,
+                questions: mergedQuestionsInProgress,
+                // Cache page JPEG data URLs in IndexedDB so user can re-crop even after refreshing
+                cached_pages: renderedPages.map(p => ({ pageIndex: p.pageIndex, dataUrl: p.jpegDataUrl, width: p.width, height: p.height }))
+            };
+
+            await saveQuizToLibrary(quiz);
+            startCBTTest(quiz);
+            showToast(`Ready! ${quiz.questions.length} questions extracted.`);
+        }
+
         // -----------------------------------------------------------------
-        // INDEXEDDB LOCAL LIBRARY (WITH LOCALSTORAGE FALLBACK)
+        // INDEXEDDB LOCAL LIBRARY
         // -----------------------------------------------------------------
         function openLibraryDB() {
             return new Promise((resolve, reject) => {
@@ -1373,7 +1600,6 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                 req.onerror = () => reject(req.error);
             });
         }
-
         async function saveQuizToLibrary(quiz) {
             try {
                 const db = await openLibraryDB();
@@ -1385,14 +1611,14 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                 });
             } catch {
                 try {
-                    const arr = JSON.parse(localStorage.getItem('dpp_arena_lib_fb') || '[]').filter(x => x.id !== quiz.id);
-                    arr.unshift(quiz);
-                    localStorage.setItem('dpp_arena_lib_fb', JSON.stringify(arr.slice(0, 12)));
+                    const lean = { ...quiz, cached_pages: undefined };
+                    const arr = JSON.parse(localStorage.getItem('dpp_arena_lib_fb2') || '[]').filter(x => x.id !== quiz.id);
+                    arr.unshift(lean);
+                    localStorage.setItem('dpp_arena_lib_fb2', JSON.stringify(arr.slice(0, 10)));
                 } catch {}
             }
             renderLibrary();
         }
-
         async function getLibraryQuizzes() {
             try {
                 const db = await openLibraryDB();
@@ -1403,10 +1629,9 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                     req.onerror = () => rej(req.error);
                 });
             } catch {
-                try { return JSON.parse(localStorage.getItem('dpp_arena_lib_fb') || '[]'); } catch { return []; }
+                try { return JSON.parse(localStorage.getItem('dpp_arena_lib_fb2') || '[]'); } catch { return []; }
             }
         }
-
         async function deleteLibraryQuiz(id) {
             try {
                 const db = await openLibraryDB();
@@ -1417,11 +1642,24 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                     tx.onerror = () => rej(tx.error);
                 });
             } catch {
-                const arr = JSON.parse(localStorage.getItem('dpp_arena_lib_fb') || '[]').filter(x => x.id !== id);
-                localStorage.setItem('dpp_arena_lib_fb', JSON.stringify(arr));
+                const arr = JSON.parse(localStorage.getItem('dpp_arena_lib_fb2') || '[]').filter(x => x.id !== id);
+                localStorage.setItem('dpp_arena_lib_fb2', JSON.stringify(arr));
             }
-            renderLibrary();
-            showToast('Deleted from library.');
+            renderLibrary(); showToast('Deleted from library.');
+        }
+
+        async function hydrateCachedPages(quiz) {
+            if (!quiz?.cached_pages?.length) { renderedPages = []; return; }
+            const loaded = [];
+            for (const p of quiz.cached_pages) {
+                const img = new Image();
+                await new Promise(res => { img.onload = res; img.onerror = res; img.src = p.dataUrl; });
+                const c = document.createElement('canvas');
+                c.width = img.width || p.width; c.height = img.height || p.height;
+                c.getContext('2d').drawImage(img, 0, 0);
+                loaded.push({ pageIndex: p.pageIndex, canvas: c, jpegDataUrl: p.dataUrl, width: c.width, height: c.height });
+            }
+            renderedPages = loaded;
         }
 
         async function renderLibrary() {
@@ -1429,18 +1667,27 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
             const items = await getLibraryQuizzes();
             document.getElementById('library-count-badge').textContent = items.length;
             if (!items.length) {
-                listEl.innerHTML = `<div class="col-span-full text-center py-8 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">No saved quizzes yet. Upload a PDF or click "Try Sample DPP (5 Qs)" to get started.</div>`;
+                listEl.innerHTML = `<div class="col-span-full text-center py-8 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500">No saved quizzes yet. Upload a PDF or click "Try Sample DPP (5 Qs)".</div>`;
                 return;
             }
+            const activeRaw = localStorage.getItem(STORE_KEY_ATTEMPT);
+            let activeId = null;
+            try { activeId = JSON.parse(activeRaw || 'null')?.quizData?.id || null; } catch {}
+
             listEl.innerHTML = items.map(q => {
-                const subjects = [...new Set(q.questions.map(i => i.subject_tag).filter(Boolean))].slice(0, 2).join(', ') || 'Mixed';
+                const subjects = [...new Set(q.questions.map(i => i.subject || i.subject_tag).filter(Boolean))].slice(0, 2).join(', ') || 'Mixed';
+                const hasOptDiags = q.questions.some(i => i.option_diagram_urls && Object.values(i.option_diagram_urls).some(Boolean));
                 return `<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between gap-3">
                     <div>
-                        <h3 class="font-bold text-sm truncate">${escapeHtml(q.title)}</h3>
-                        <p class="text-xs text-slate-500 mt-1">${q.questions.length} Qs • ${escapeHtml(subjects)} • ${new Date(q.created_at || Date.now()).toLocaleDateString()}</p>
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="font-bold text-sm truncate">${escapeHtml(q.title)}</h3>
+                            ${activeId === q.id ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 shrink-0">Resume</span>' : ''}
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">${q.questions.length} Qs • ${escapeHtml(subjects)}${hasOptDiags ? ' • Option Figs' : ''}</p>
+                        ${q.best_score !== null && q.best_score !== undefined ? `<p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 mt-0.5">Best: ${q.best_score} marks</p>` : ''}
                     </div>
                     <div class="flex items-center gap-1.5">
-                        <button onclick="startLibraryQuiz('${escapeHtml(q.id)}')" class="flex-1 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 text-xs font-semibold cursor-pointer">Start / Retake</button>
+                        <button onclick="startLibraryQuiz('${escapeHtml(q.id)}')" class="flex-1 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 text-xs font-semibold cursor-pointer">${activeId === q.id ? 'Resume / Retake' : 'Start'}</button>
                         <button onclick="exportLibraryQuiz('${escapeHtml(q.id)}')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer" title="Export JSON"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
                         <button onclick="deleteLibraryQuiz('${escapeHtml(q.id)}')" class="px-2.5 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900 text-rose-600 text-xs font-semibold hover:bg-rose-50 dark:hover:bg-rose-950/50 cursor-pointer" title="Delete"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                     </div>
@@ -1451,7 +1698,9 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
 
         async function startLibraryQuiz(id) {
             const q = (await getLibraryQuizzes()).find(x => x.id === id);
-            if (q) { renderedPages = []; startCBTTest(q); }
+            if (!q) return;
+            await hydrateCachedPages(q);
+            startCBTTest(q);
         }
         async function exportLibraryQuiz(id) {
             const q = (await getLibraryQuizzes()).find(x => x.id === id);
@@ -1459,7 +1708,9 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
         }
         function exportCurrentQuizJSON() { if (quizData) downloadJsonObj(quizData); }
         function downloadJsonObj(obj) {
-            const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+            const strip = document.getElementById('toggle-strip-pages-export')?.checked;
+            const payload = strip ? { ...obj, cached_pages: undefined } : obj;
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -1469,27 +1720,25 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
             showToast('Exported quiz JSON!');
         }
         function importQuizJSON(e) {
-            const f = e.target.files?.[0];
-            if (!f) return;
+            const f = e.target.files?.[0]; if (!f) return;
             const reader = new FileReader();
             reader.onload = async ev => {
                 try {
                     const obj = JSON.parse(ev.target.result);
                     const normalized = normalizeImportedQuiz(obj, f.name.replace(/\.json$/i, ''));
                     await saveQuizToLibrary(normalized);
-                    renderedPages = [];
+                    await hydrateCachedPages(normalized);
                     startCBTTest(normalized);
-                    showToast('Imported quiz offline!');
+                    showToast('Imported quiz!');
                 } catch (err) {
                     showUploadError('Invalid JSON file: ' + err.message);
                 }
             };
-            reader.readAsText(f);
-            e.target.value = '';
+            reader.readAsText(f); e.target.value = '';
         }
         function normalizeImportedQuiz(obj, fallbackTitle) {
-            const questions = Array.isArray(obj) ? obj : (obj.questions || []);
-            if (!questions.length) throw new Error('No questions found in JSON.');
+            const qs = Array.isArray(obj) ? obj : (obj.questions || []);
+            if (!qs.length) throw new Error('No questions found in JSON.');
             return {
                 id: obj.id || `quiz_${Date.now()}`,
                 title: obj.title || obj.test_title || fallbackTitle || 'Imported Quiz',
@@ -1497,67 +1746,67 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                 pos_marks: obj.pos_marks ?? 4,
                 neg_marks: obj.neg_marks ?? 1,
                 created_at: Date.now(),
-                questions: questions.map((q, idx) => ({
-                    q_no: q.q_no || idx + 1,
-                    question: q.question || q.question_html || '',
-                    options: q.options || { A: '', B: '', C: '', D: '' },
-                    correct_option: q.correct_option || null,
-                    solution: q.solution || q.solution_html || '',
-                    subject_tag: q.subject_tag || 'General',
-                    topic_tag: q.topic_tag || '',
-                    difficulty: q.difficulty || 'Medium',
-                    has_diagram: Boolean(q.diagram_data_url),
-                    page_index: q.page_index ?? 0,
-                    diagram_data_url: q.diagram_data_url || null
-                }))
+                best_score: obj.best_score ?? null,
+                cached_pages: obj.cached_pages || undefined,
+                questions: qs.map((q, idx) => {
+                    const optUrls = q.option_diagram_urls || { A: null, B: null, C: null, D: null };
+                    return {
+                        q_no: q.q_no || idx + 1,
+                        question_text: q.question_text || q.question || q.question_html || '',
+                        options: q.options || { A: '', B: '', C: '', D: '' },
+                        correct_option: q.correct_option || null,
+                        subject: q.subject || q.subject_tag || 'General',
+                        topic: q.topic || q.topic_tag || '',
+                        difficulty: q.difficulty || 'medium',
+                        solution: q.solution || q.solution_html || '',
+                        question_diagrams: normalizeSegmentList(q.question_diagrams),
+                        option_diagrams: q.option_diagrams || { A: [], B: [], C: [], D: [] },
+                        diagram_data_url: q.diagram_data_url || null,
+                        option_diagram_urls: optUrls
+                    };
+                })
             };
         }
 
-        // Paste Raw Text / JSON Modal
+        // Paste Modal
         function openPasteModal() {
             document.getElementById('paste-error').classList.add('hidden');
-            const m = document.getElementById('paste-modal');
-            m.classList.remove('hidden'); m.classList.add('flex');
+            const m = document.getElementById('paste-modal'); m.classList.remove('hidden'); m.classList.add('flex');
         }
         function closePasteModal() {
-            const m = document.getElementById('paste-modal');
-            m.classList.add('hidden'); m.classList.remove('flex');
+            const m = document.getElementById('paste-modal'); m.classList.add('hidden'); m.classList.remove('flex');
         }
         async function processPastedInput() {
             const raw = document.getElementById('paste-input').value.trim();
             const errEl = document.getElementById('paste-error');
             errEl.classList.add('hidden');
-            if (!raw) { errEl.textContent = 'Please paste JSON or MCQ text first.'; errEl.classList.remove('hidden'); return; }
+            if (!raw) { errEl.textContent = 'Paste JSON or MCQ text first.'; errEl.classList.remove('hidden'); return; }
             try {
-                const parsed = JSON.parse(raw);
-                const quiz = normalizeImportedQuiz(parsed, 'Pasted JSON Quiz');
+                const quiz = normalizeImportedQuiz(JSON.parse(raw), 'Pasted JSON Quiz');
                 await saveQuizToLibrary(quiz);
                 closePasteModal();
                 renderedPages = [];
                 startCBTTest(quiz);
-                showToast('Loaded JSON quiz offline!');
                 return;
             } catch {}
 
-            // Treat as raw text → needs AI API
             const draft = getActiveDraft();
             if (!isProviderConfigured(aiConfig.activeProvider, draft)) {
                 closePasteModal();
-                openSettingsModal('Configure an AI API provider first to convert raw pasted text into a quiz.');
+                openSettingsModal('Configure an AI API provider first to convert raw pasted text.');
                 return;
             }
             try {
-                errEl.textContent = 'Converting raw text with AI...';
                 errEl.className = 'text-xs text-indigo-600 font-semibold';
+                errEl.textContent = 'Converting raw text with AI...';
                 errEl.classList.remove('hidden');
                 const reply = await callUniversalAI({
-                    provider: aiConfig.activeProvider,
-                    draft,
-                    promptText: `Convert these MCQs into a strict JSON array with fields: q_no, question (LaTeX $...$), options ({"A":"","B":"","C":"","D":""}), correct_option ("A"|"B"|"C"|"D"|null), solution (""), subject_tag, topic_tag, difficulty ("Easy"|"Medium"|"Hard"). Return ONLY JSON.\n\n${raw}`
+                    provider: aiConfig.activeProvider, draft,
+                    promptText: `Convert these MCQs into strict JSON {"questions":[{"q_no":1,"question_text":"","options":{"A":"","B":"","C":"","D":""},"correct_option":"A","subject":"","topic":"","difficulty":"medium"}]}. No markdown.\n\n${raw}`
                 });
-                const arr = parseJsonFromAiText(reply);
+                const parsed = parseJsonFromAiText(reply);
                 const { pos, neg } = getMarkingScheme();
-                const quiz = normalizeImportedQuiz({ title: 'Pasted Text Quiz', duration_minutes: 30, pos_marks: pos, neg_marks: neg, questions: arr }, 'Pasted Quiz');
+                const quiz = normalizeImportedQuiz({ title: 'Pasted Text Quiz', duration_minutes: 30, pos_marks: pos, neg_marks: neg, questions: Array.isArray(parsed) ? parsed : parsed.questions }, 'Pasted Quiz');
                 await saveQuizToLibrary(quiz);
                 closePasteModal();
                 startCBTTest(quiz);
@@ -1568,22 +1817,42 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
             }
         }
 
-        // Offline Sample DPP (5 Qs, Zero API Key)
+        // Offline Sample DPP (5 Qs, includes 1 question with 4 SVG graph option diagrams!)
+        function makeGraphSvg(label, pathD, color) {
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="220" height="125" viewBox="0 0 220 125"><rect width="220" height="125" fill="#fff"/><line x1="28" y1="102" x2="205" y2="102" stroke="#334155" stroke-width="2"/><line x1="28" y1="102" x2="28" y2="14" stroke="#334155" stroke-width="2"/><path d="${pathD}" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"/><text x="200" y="118" font-family="sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="end">t</text><text x="18" y="22" font-family="sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="end">v</text><text x="115" y="18" font-family="sans-serif" font-size="11" font-weight="700" fill="#64748b" text-anchor="middle">${label}</text></svg>`);
+        }
+
         async function loadSampleDPP() {
-            const svgCircuit = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="380" height="170" viewBox="0 0 380 170"><rect width="380" height="170" fill="#fff"/><polyline points="50,130 50,40 130,40" fill="none" stroke="#1e293b" stroke-width="2.5"/><polyline points="130,40 140,26 155,54 170,26 185,54 200,26 210,40" fill="none" stroke="#4f46e5" stroke-width="2.5"/><text x="170" y="18" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="middle">R₁ = 4 Ω</text><polyline points="210,40 330,40 330,130 205,130" fill="none" stroke="#1e293b" stroke-width="2.5"/><polyline points="330,65 316,75 344,87 316,99 344,111 330,121" fill="none" stroke="#4f46e5" stroke-width="2.5"/><text x="305" y="96" font-family="sans-serif" font-size="13" font-weight="700" text-anchor="end">R₂ = 2 Ω</text><line x1="50" y1="130" x2="165" y2="130" stroke="#1e293b" stroke-width="2.5"/><line x1="165" y1="112" x2="165" y2="148" stroke="#1e293b" stroke-width="3"/><line x1="180" y1="120" x2="180" y2="140" stroke="#1e293b" stroke-width="4.5"/><line x1="180" y1="130" x2="205" y2="130" stroke="#1e293b" stroke-width="2.5"/><text x="172" y="164" font-family="sans-serif" font-size="13" font-weight="700" fill="#dc2626" text-anchor="middle">12 V</text></svg>`);
+            const gA = makeGraphSvg('Option A', 'M 28 102 L 190 24', '#4f46e5');
+            const gB = makeGraphSvg('Option B', 'M 28 60 L 190 60', '#059669');
+            const gC = makeGraphSvg('Option C', 'M 28 24 L 190 102', '#dc2626');
+            const gD = makeGraphSvg('Option D', 'M 28 102 Q 110 20 190 102', '#d97706');
+
             const sample = {
-                id: 'sample_dpp_offline',
-                title: 'Sample DPP 01 (Physics / Chem / Maths / Bio)',
+                id: 'sample_dpp_opt_diags',
+                title: 'Sample DPP 01 (With Option Graph Diagrams)',
                 duration_minutes: 15,
                 pos_marks: 4,
                 neg_marks: 1,
                 created_at: Date.now(),
+                best_score: null,
                 questions: [
-                    { q_no: 1, question: 'In the circuit shown below, find the steady-state current $I$ supplied by the $12\\text{ V}$ ideal battery.', options: { A: '$1\\text{ A}$', B: '$2\\text{ A}$', C: '$3\\text{ A}$', D: '$6\\text{ A}$' }, correct_option: 'B', solution: 'Total series resistance $R_{\\text{eq}} = 4 + 2 = 6\\,\\Omega$. By Ohm\'s law, $I = 12/6 = 2\\text{ A}$.', subject_tag: 'Physics', topic_tag: 'Current Electricity', difficulty: 'Easy', has_diagram: true, diagram_data_url: svgCircuit },
-                    { q_no: 2, question: 'Evaluate $\\frac{d}{dx}(\\sin x^2)$ at $x = \\sqrt{\\pi}$.', options: { A: '$0$', B: '$-2\\sqrt{\\pi}$', C: '$2\\sqrt{\\pi}$', D: '$-1$' }, correct_option: 'B', solution: 'By chain rule, $2x\\cos(x^2)$. At $x=\\sqrt{\\pi}$, $2\\sqrt{\\pi}\\cos(\\pi) = -2\\sqrt{\\pi}$.', subject_tag: 'Maths', topic_tag: 'Calculus', difficulty: 'Medium', has_diagram: false, diagram_data_url: null },
-                    { q_no: 3, question: 'For a gaseous reaction with $\\Delta n_g = 0$, the relation between $K_p$ and $K_c$ is:', options: { A: '$K_p = K_c$', B: '$K_p = K_c(RT)$', C: '$K_p = K_c/(RT)$', D: '$K_p = \\sqrt{K_c}$' }, correct_option: 'A', solution: 'Since $K_p = K_c(RT)^{\\Delta n_g}$ and $\\Delta n_g = 0$, $K_p = K_c$.', subject_tag: 'Chemistry', topic_tag: 'Equilibrium', difficulty: 'Easy', has_diagram: false, diagram_data_url: null },
-                    { q_no: 4, question: 'Which organelle is responsible for producing most of the cell\'s ATP via oxidative phosphorylation?', options: { A: 'Golgi apparatus', B: 'Mitochondria', C: 'Ribosome', D: 'Lysosome' }, correct_option: 'B', solution: 'Mitochondria are the powerhouse of eukaryotic cells, synthesizing ATP via the electron transport chain.', subject_tag: 'Biology', topic_tag: 'Cell Biology', difficulty: 'Easy', has_diagram: false, diagram_data_url: null },
-                    { q_no: 5, question: 'If $\\vec{A} = 2\\hat{i} + 3\\hat{j} - \\hat{k}$ and $\\vec{B} = 4\\hat{i} - 2\\hat{j} + 2\\hat{k}$, find $\\vec{A}\\cdot\\vec{B}$.', options: { A: '$0$', B: '$4$', C: '$12$', D: '$-2$' }, correct_option: 'A', solution: '$(2)(4)+(3)(-2)+(-1)(2) = 8-6-2 = 0$.', subject_tag: 'Maths', topic_tag: 'Vectors', difficulty: 'Hard', has_diagram: false, diagram_data_url: null }
+                    {
+                        q_no: 1,
+                        question_text: 'Which velocity–time ($v$–$t$) graph correctly represents a particle moving with **constant positive acceleration** starting from rest?',
+                        options: { A: 'Uniformly rising line', B: 'Horizontal line', C: 'Uniformly falling line', D: 'Downward parabola' },
+                        correct_option: 'A',
+                        subject: 'Physics', topic: 'Kinematics', difficulty: 'easy',
+                        solution: 'Since $v = u + at$ with $u=0$ and $a > 0$, the $v$–$t$ graph is a straight line passing through the origin with positive slope (**Option A**).',
+                        question_diagrams: [],
+                        option_diagrams: { A: [], B: [], C: [], D: [] },
+                        diagram_data_url: null,
+                        option_diagram_urls: { A: gA, B: gB, C: gC, D: gD }
+                    },
+                    { q_no: 2, question_text: 'Evaluate $\\frac{d}{dx}(\\sin x^2)$ at $x = \\sqrt{\\pi}$.', options: { A: '$0$', B: '$-2\\sqrt{\\pi}$', C: '$2\\sqrt{\\pi}$', D: '$-1$' }, correct_option: 'B', subject: 'Maths', topic: 'Calculus', difficulty: 'medium', solution: 'Chain rule gives $2x\\cos(x^2)$. At $x=\\sqrt{\\pi}$, $2\\sqrt{\\pi}\\cos(\\pi) = -2\\sqrt{\\pi}$.', question_diagrams: [], option_diagrams: { A: [], B: [], C: [], D: [] }, diagram_data_url: null, option_diagram_urls: { A: null, B: null, C: null, D: null } },
+                    { q_no: 3, question_text: 'For a gaseous reaction with $\\Delta n_g = 0$, the relation between $K_p$ and $K_c$ is:', options: { A: '$K_p = K_c$', B: '$K_p = K_c(RT)$', C: '$K_p = K_c/(RT)$', D: '$K_p = \\sqrt{K_c}$' }, correct_option: 'A', subject: 'Chemistry', topic: 'Equilibrium', difficulty: 'easy', solution: '$K_p = K_c(RT)^{\\Delta n_g} = K_c(RT)^0 = K_c$.', question_diagrams: [], option_diagrams: { A: [], B: [], C: [], D: [] }, diagram_data_url: null, option_diagram_urls: { A: null, B: null, C: null, D: null } },
+                    { q_no: 4, question_text: 'Which organelle produces most of the eukaryotic cell\'s ATP via oxidative phosphorylation?', options: { A: 'Golgi apparatus', B: 'Mitochondria', C: 'Ribosome', D: 'Lysosome' }, correct_option: 'B', subject: 'Biology', topic: 'Cell Biology', difficulty: 'easy', solution: 'Mitochondria generate ATP via the electron transport chain and ATP synthase.', question_diagrams: [], option_diagrams: { A: [], B: [], C: [], D: [] }, diagram_data_url: null, option_diagram_urls: { A: null, B: null, C: null, D: null } },
+                    { q_no: 5, question_text: 'If $\\vec{A} = 2\\hat{i} + 3\\hat{j} - \\hat{k}$ and $\\vec{B} = 4\\hat{i} - 2\\hat{j} + 2\\hat{k}$, compute $\\vec{A}\\cdot\\vec{B}$.', options: { A: '$0$', B: '$4$', C: '$12$', D: '$-2$' }, correct_option: 'A', subject: 'Maths', topic: 'Vectors', difficulty: 'hard', solution: '$(2)(4) + (3)(-2) + (-1)(2) = 8 - 6 - 2 = 0$.', question_diagrams: [], option_diagrams: { A: [], B: [], C: [], D: [] }, diagram_data_url: null, option_diagram_urls: { A: null, B: null, C: null, D: null } }
                 ]
             };
             renderedPages = [];
@@ -1592,21 +1861,18 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
         }
 
         // -----------------------------------------------------------------
-        // 3-ZONE CBT TEST ENGINE & AUTO-BACKUP
+        // 3-ZONE CBT RUNNER & AUTO-PERSISTENCE
         // -----------------------------------------------------------------
         function backupActiveAttempt() {
             if (!quizData) return;
             try {
-                localStorage.setItem(STORE_KEY_ATTEMPT, JSON.stringify({
-                    quizData, userStates, currentQIndex, totalSecondsLeft, totalTimeElapsed
-                }));
+                const leanQuiz = { ...quizData, cached_pages: undefined };
+                localStorage.setItem(STORE_KEY_ATTEMPT, JSON.stringify({ quizData: leanQuiz, userStates, currentQIndex, totalSecondsLeft, totalTimeElapsed }));
             } catch {}
         }
         function checkSavedAttempt() {
             try {
-                const raw = localStorage.getItem(STORE_KEY_ATTEMPT);
-                if (!raw) return;
-                const s = JSON.parse(raw);
+                const s = JSON.parse(localStorage.getItem(STORE_KEY_ATTEMPT) || 'null');
                 if (s?.quizData?.questions?.length) {
                     document.getElementById('resume-attempt-title').textContent = `Resume: ${s.quizData.title}`;
                     document.getElementById('resume-attempt-meta').textContent = `${s.quizData.questions.length} Qs • ${formatHMS(s.totalSecondsLeft)} remaining`;
@@ -1614,15 +1880,27 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                 }
             } catch {}
         }
-        function resumeSavedAttempt() {
+        async function resumeSavedAttempt() {
             const s = JSON.parse(localStorage.getItem(STORE_KEY_ATTEMPT) || 'null');
             if (!s) return;
             document.getElementById('resume-attempt-banner').classList.add('hidden');
-            startCBTTest(s.quizData, s);
+            const libMatch = (await getLibraryQuizzes()).find(x => x.id === s.quizData.id);
+            if (libMatch) await hydrateCachedPages(libMatch);
+            startCBTTest(libMatch || s.quizData, s);
         }
         function discardSavedAttempt() {
             localStorage.removeItem(STORE_KEY_ATTEMPT);
             document.getElementById('resume-attempt-banner').classList.add('hidden');
+            renderLibrary();
+        }
+        function pauseAndExitTest() {
+            if (timerInterval) clearInterval(timerInterval);
+            backupActiveAttempt();
+            document.getElementById('view-test').classList.add('hidden');
+            document.getElementById('view-upload').classList.remove('hidden');
+            checkSavedAttempt();
+            renderLibrary();
+            showToast('Test paused & saved.');
         }
 
         function startCBTTest(data, restoreState = null) {
@@ -1639,11 +1917,9 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                 userStates = data.questions.map(() => ({ selectedOption: null, status: 'not-visited', timeSpent: 0 }));
                 userStates[0].status = 'not-answered';
             }
-
             document.getElementById('view-upload').classList.add('hidden');
             document.getElementById('view-results').classList.add('hidden');
             document.getElementById('view-test').classList.remove('hidden');
-
             document.getElementById('cbt-test-title').textContent = quizData.title;
             document.getElementById('cbt-total-q-badge').textContent = `${quizData.questions.length} Qs`;
             const markStr = `+${quizData.pos_marks} / -${quizData.neg_marks}`;
@@ -1658,8 +1934,7 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
 
         function formatHMS(sec) {
             const s = Math.max(0, sec);
-            const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+            return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
         }
         function formatMS(sec) {
             const s = Math.max(0, sec);
@@ -1696,48 +1971,64 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
             document.getElementById('q-individual-timer').textContent = formatMS(st.timeSpent);
 
             const sub = document.getElementById('q-subject-badge');
-            if (q.subject_tag) { sub.textContent = q.subject_tag; sub.classList.remove('hidden'); } else sub.classList.add('hidden');
+            if (q.subject) { sub.textContent = q.topic ? `${q.subject} • ${q.topic}` : q.subject; sub.classList.remove('hidden'); } else sub.classList.add('hidden');
             const diff = document.getElementById('q-diff-badge');
-            if (q.difficulty) {
-                const d = q.difficulty.toLowerCase();
-                diff.textContent = q.difficulty;
-                diff.className = `text-[11px] px-2 py-0.5 rounded-full font-semibold ${d === 'easy' ? 'bg-emerald-100 text-emerald-700' : d === 'hard' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`;
-                diff.classList.remove('hidden');
-            } else diff.classList.add('hidden');
+            const d = (q.difficulty || 'medium').toLowerCase();
+            diff.textContent = d.charAt(0).toUpperCase() + d.slice(1);
+            diff.className = `text-[11px] px-2 py-0.5 rounded-full font-semibold ${d === 'easy' ? 'bg-emerald-100 text-emerald-700' : d === 'hard' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'}`;
+            diff.classList.remove('hidden');
 
-            renderSafeMath(document.getElementById('q-stem-text'), q.question);
+            renderSafeMath(document.getElementById('q-stem-text'), q.question_text || q.question || '');
 
-            const hasSessionPdf = renderedPages.length > 0;
             const diagCont = document.getElementById('q-diagram-container');
             const diagImg = document.getElementById('q-diagram-img');
-            if (q.diagram_data_url) {
-                diagImg.src = q.diagram_data_url;
-                diagCont.classList.remove('hidden');
-                document.getElementById('q-diagram-recrop-btn').classList.toggle('hidden', !hasSessionPdf);
-                document.getElementById('btn-add-diagram-manual').classList.add('hidden');
-            } else {
-                diagImg.src = '';
-                diagCont.classList.add('hidden');
-                document.getElementById('btn-add-diagram-manual').classList.toggle('hidden', !hasSessionPdf);
-            }
+            if (q.diagram_data_url) { diagImg.src = q.diagram_data_url; diagCont.classList.remove('hidden'); }
+            else { diagImg.src = ''; diagCont.classList.add('hidden'); }
 
+            const optDiagUrls = q.option_diagram_urls || {};
+            const hasAnyOptDiagram = OPTION_KEYS.some(k => Boolean(optDiagUrls[k]));
             const optsEl = document.getElementById('q-options-list');
+            optsEl.className = hasAnyOptDiagram ? 'grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-4xl' : 'space-y-3 max-w-3xl';
             optsEl.innerHTML = '';
-            ['A', 'B', 'C', 'D'].forEach(key => {
-                const text = q.options?.[key];
-                if (text === undefined || text === null) return;
+
+            OPTION_KEYS.forEach(key => {
+                const text = q.options?.[key] ?? '';
+                const imgUrl = optDiagUrls[key] || null;
+                if (!text && !imgUrl) return;
                 const isSel = st.selectedOption === key;
                 const card = document.createElement('div');
                 card.onclick = () => { userStates[currentQIndex].selectedOption = key; backupActiveAttempt(); renderQuestion(currentQIndex); };
-                card.className = `p-4 rounded-xl border-2 transition cursor-pointer flex items-center gap-4 ${isSel ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 bg-white dark:bg-slate-800/40'}`;
+                card.className = `p-4 rounded-xl border-2 transition cursor-pointer flex flex-col gap-2.5 ${isSel ? 'border-indigo-600 bg-indigo-50/70 dark:bg-indigo-950/40' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 bg-white dark:bg-slate-800/40'}`;
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center gap-3';
                 const badge = document.createElement('div');
                 badge.className = `w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${isSel ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`;
                 badge.textContent = key;
                 const body = document.createElement('div');
                 body.className = 'text-sm sm:text-base font-medium flex-1';
-                renderSafeMath(body, text);
-                card.appendChild(badge);
-                card.appendChild(body);
+                if (text) renderSafeMath(body, text);
+                topRow.appendChild(badge);
+                topRow.appendChild(body);
+                card.appendChild(topRow);
+
+                if (imgUrl) {
+                    const imgWrap = document.createElement('div');
+                    imgWrap.className = 'relative bg-white rounded-lg border border-slate-200 p-2 flex items-center justify-center';
+                    const img = document.createElement('img');
+                    img.src = imgUrl;
+                    img.alt = `Option ${key} diagram`;
+                    img.className = 'max-h-40 w-auto object-contain rounded';
+                    const zoomBtn = document.createElement('button');
+                    zoomBtn.type = 'button';
+                    zoomBtn.className = 'absolute top-1.5 right-1.5 p-1.5 rounded-lg bg-slate-900/75 hover:bg-slate-900 text-white cursor-pointer';
+                    zoomBtn.title = 'Zoom option diagram';
+                    zoomBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
+                    zoomBtn.onclick = ev => { ev.stopPropagation(); openZoomModal(imgUrl); };
+                    imgWrap.appendChild(img);
+                    imgWrap.appendChild(zoomBtn);
+                    card.appendChild(imgWrap);
+                }
                 optsEl.appendChild(card);
             });
 
@@ -1746,14 +2037,6 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
             lucide.createIcons();
         }
 
-        function removeDiagram(qIdx) {
-            if (!quizData?.questions[qIdx]) return;
-            quizData.questions[qIdx].diagram_data_url = null;
-            quizData.questions[qIdx].has_diagram = false;
-            saveQuizToLibrary(quizData);
-            if (!document.getElementById('view-test').classList.contains('hidden')) renderQuestion(currentQIndex);
-            else filterSolutions(currentReviewFilter);
-        }
         function clearCurrentResponse() {
             userStates[currentQIndex].selectedOption = null;
             userStates[currentQIndex].status = 'not-answered';
@@ -1802,35 +2085,100 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
             document.getElementById('mobile-palette-backdrop').classList.toggle('hidden');
         }
 
+        // Desktop Keyboard Shortcuts
+        document.addEventListener('keydown', e => {
+            if (document.getElementById('view-test').classList.contains('hidden')) return;
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+            if (!document.getElementById('crop-editor-modal').classList.contains('hidden')) return;
+            if (!document.getElementById('zoom-modal').classList.contains('hidden')) return;
+            const k = e.key.toUpperCase();
+            if (OPTION_KEYS.includes(k)) { userStates[currentQIndex].selectedOption = k; backupActiveAttempt(); renderQuestion(currentQIndex); }
+            else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); saveAndNext(); }
+            else if (e.key === 'ArrowLeft') { e.preventDefault(); navigateQuestion(currentQIndex - 1); }
+        });
+
         // -----------------------------------------------------------------
-        // ZOOM LIGHTBOX & MANUAL DRAG-TO-CROP EDITOR
+        // ZOOM LIGHTBOX
         // -----------------------------------------------------------------
         function openZoomModal(src) {
             if (!src) return;
-            document.getElementById('zoom-modal-img').src = src;
+            zoomScale = 1;
+            const img = document.getElementById('zoom-modal-img');
+            img.src = src; img.style.transform = 'scale(1)';
+            document.getElementById('zoom-level-label').textContent = '100%';
             const m = document.getElementById('zoom-modal'); m.classList.remove('hidden'); m.classList.add('flex');
         }
+        function adjustZoom(delta) {
+            zoomScale = Math.max(0.5, Math.min(3.0, zoomScale + delta));
+            document.getElementById('zoom-modal-img').style.transform = `scale(${zoomScale})`;
+            document.getElementById('zoom-level-label').textContent = `${Math.round(zoomScale * 100)}%`;
+        }
+        function resetZoom() { zoomScale = 1; adjustZoom(0); }
         function closeZoomModal() {
             const m = document.getElementById('zoom-modal'); m.classList.add('hidden'); m.classList.remove('flex');
         }
-        function openCropEditorModal(qIdx) {
-            if (!renderedPages.length) return showToast('Original PDF pages are only kept during the active upload session.');
+
+        // -----------------------------------------------------------------
+        // MULTI-PAGE INTERACTIVE RE-CROP & STITCH EDITOR
+        // -----------------------------------------------------------------
+        function openCropEditorModal(qIdx, initialSlot = 'Q') {
+            if (!renderedPages.length) {
+                return showToast('No cached PDF pages available for this quiz (import with raw pages or upload PDF).');
+            }
             cropTargetQIndex = qIdx;
+            cropActiveSlot = initialSlot;
             document.getElementById('crop-q-label').textContent = `Q.${qIdx + 1}`;
-            const sel = document.getElementById('crop-page-select');
-            sel.innerHTML = renderedPages.map((p, i) => `<option value="${i}">Page ${i + 1}</option>`).join('');
-            cropCurrentPageIdx = Math.min(renderedPages.length - 1, Math.max(0, quizData.questions[qIdx].page_index || 0));
-            sel.value = cropCurrentPageIdx;
+            const q = quizData.questions[qIdx];
+            const firstSegPage = q.question_diagrams?.[0]?.page_index ?? q.option_diagrams?.A?.[0]?.page_index ?? 0;
+            cropCurrentPageIdx = Math.max(0, Math.min(renderedPages.length - 1, firstSegPage));
+
+            updateCropSlotTabsUI();
             loadCropEditorPage(cropCurrentPageIdx);
             const m = document.getElementById('crop-editor-modal'); m.classList.remove('hidden'); m.classList.add('flex');
             setupCropCanvasEvents();
+            lucide.createIcons();
         }
         function closeCropEditorModal() {
             const m = document.getElementById('crop-editor-modal'); m.classList.add('hidden'); m.classList.remove('flex');
         }
+        function selectCropSlot(slot) {
+            cropActiveSlot = slot;
+            updateCropSlotTabsUI();
+        }
+        function getCurrentSlotUrl(q, slot) {
+            if (slot === 'Q') return q.diagram_data_url || null;
+            return q.option_diagram_urls?.[slot] || null;
+        }
+        function setCurrentSlotUrl(q, slot, url) {
+            if (slot === 'Q') q.diagram_data_url = url;
+            else {
+                if (!q.option_diagram_urls) q.option_diagram_urls = { A: null, B: null, C: null, D: null };
+                q.option_diagram_urls[slot] = url;
+            }
+        }
+        function updateCropSlotTabsUI() {
+            const q = quizData.questions[cropTargetQIndex];
+            ['Q', 'A', 'B', 'C', 'D'].forEach(slot => {
+                const btn = document.getElementById(`crop-tab-${slot}`);
+                const active = slot === cropActiveSlot;
+                btn.className = `px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer inline-flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}`;
+                document.getElementById(`dot-slot-${slot}`).classList.toggle('hidden', !getCurrentSlotUrl(q, slot));
+            });
+            const preview = document.getElementById('crop-slot-preview-box');
+            const url = getCurrentSlotUrl(q, cropActiveSlot);
+            preview.innerHTML = url ? `<img src="${url}" class="max-h-48 w-auto object-contain rounded cursor-zoom-in" onclick="openZoomModal(this.src)">` : '<span class="text-xs text-slate-400">Empty</span>';
+        }
+        function stepCropPage(delta) {
+            const next = cropCurrentPageIdx + delta;
+            if (next < 0 || next >= renderedPages.length) return;
+            loadCropEditorPage(next);
+        }
         function loadCropEditorPage(idx) {
             cropCurrentPageIdx = idx;
             const p = renderedPages[idx]; if (!p) return;
+            document.getElementById('crop-page-readout').textContent = `Page ${idx + 1} of ${renderedPages.length}`;
+            document.getElementById('btn-crop-prev-page').disabled = idx === 0;
+            document.getElementById('btn-crop-next-page').disabled = idx === renderedPages.length - 1;
             const canvas = document.getElementById('crop-editor-canvas');
             const scale = Math.min(1, 780 / p.width);
             canvas.width = Math.round(p.width * scale); canvas.height = Math.round(p.height * scale);
@@ -1855,32 +2203,43 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                 cropRect = { x: Math.min(cropStart.x, p.x), y: Math.min(cropStart.y, p.y), w: Math.abs(p.x - cropStart.x), h: Math.abs(p.y - cropStart.y) };
                 selBox.style.left = `${cropRect.x}px`; selBox.style.top = `${cropRect.y}px`;
                 selBox.style.width = `${cropRect.w}px`; selBox.style.height = `${cropRect.h}px`;
-                document.getElementById('crop-coords-readout').textContent = `${Math.round(cropRect.w)} × ${Math.round(cropRect.h)} px`;
+                document.getElementById('crop-coords-readout').textContent = `Selection: ${Math.round(cropRect.w)} × ${Math.round(cropRect.h)} px`;
             };
             const onEnd = () => { isDraggingCrop = false; };
             container.addEventListener('mousedown', onStart); window.addEventListener('mousemove', onMove); window.addEventListener('mouseup', onEnd);
             container.addEventListener('touchstart', onStart, { passive: false }); window.addEventListener('touchmove', onMove, { passive: false }); window.addEventListener('touchend', onEnd);
         }
-        function applyManualCrop() {
+        async function applyManualCrop(stitchBelow) {
             if (!cropRect || cropRect.w < 12 || cropRect.h < 12) return showToast('Drag a rectangle around the diagram first.');
             const p = renderedPages[cropCurrentPageIdx];
             const r = document.getElementById('crop-editor-canvas').getBoundingClientRect();
             const bbox = [(cropRect.y / r.height) * 1000, (cropRect.x / r.width) * 1000, ((cropRect.y + cropRect.h) / r.height) * 1000, ((cropRect.x + cropRect.w) / r.width) * 1000];
-            const url = cropDiagramFromPage(p, bbox, 0.015);
-            if (url) {
-                quizData.questions[cropTargetQIndex].diagram_data_url = url;
-                quizData.questions[cropTargetQIndex].has_diagram = true;
-                quizData.questions[cropTargetQIndex].page_index = cropCurrentPageIdx;
-                saveQuizToLibrary(quizData);
-                closeCropEditorModal();
-                if (!document.getElementById('view-test').classList.contains('hidden')) renderQuestion(currentQIndex);
-                else filterSolutions(currentReviewFilter);
-                showToast('Diagram updated!');
-            }
+            const cropCanvas = cropSegmentToCanvas(p, bbox, 10);
+            if (!cropCanvas) return;
+            const newUrl = cropCanvas.toDataURL('image/jpeg', 0.90);
+            const q = quizData.questions[cropTargetQIndex];
+            const existingUrl = getCurrentSlotUrl(q, cropActiveSlot);
+
+            const finalUrl = (stitchBelow && existingUrl) ? await stitchTwoDataUrls(existingUrl, newUrl) : newUrl;
+            setCurrentSlotUrl(q, cropActiveSlot, finalUrl);
+            await saveQuizToLibrary(quizData);
+            updateCropSlotTabsUI();
+            if (!document.getElementById('view-test').classList.contains('hidden')) renderQuestion(currentQIndex);
+            else filterSolutions(currentReviewFilter);
+            showToast(stitchBelow && existingUrl ? 'Stitched below!' : 'Diagram saved!');
+        }
+        async function clearActiveCropSlot() {
+            const q = quizData.questions[cropTargetQIndex];
+            setCurrentSlotUrl(q, cropActiveSlot, null);
+            await saveQuizToLibrary(quizData);
+            updateCropSlotTabsUI();
+            if (!document.getElementById('view-test').classList.contains('hidden')) renderQuestion(currentQIndex);
+            else filterSolutions(currentReviewFilter);
+            showToast('Slot cleared.');
         }
 
         // -----------------------------------------------------------------
-        // SUBMIT, ANALYTICS & ON-DEMAND "EXPLAIN WITH AI"
+        // SUBMIT, ANALYTICS & ON-DEMAND AI EXPLANATIONS
         // -----------------------------------------------------------------
         function openSubmitModal() {
             let a = 0, u = 0, m = 0;
@@ -1893,29 +2252,44 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
         function closeSubmitModal() {
             const mod = document.getElementById('submit-modal'); mod.classList.add('hidden'); mod.classList.remove('flex');
         }
-        function submitTest() {
+        async function submitTest() {
             closeSubmitModal();
             if (timerInterval) clearInterval(timerInterval);
             localStorage.removeItem(STORE_KEY_ATTEMPT);
             document.getElementById('view-test').classList.add('hidden');
             document.getElementById('view-results').classList.remove('hidden');
-            renderResultsSummary();
+            await renderResultsSummary();
         }
-        function renderResultsSummary() {
+        async function renderResultsSummary() {
             let cor = 0, inc = 0, un = 0;
-            const diffCounts = { Easy: 0, Medium: 0, Hard: 0 };
+            const diffStats = { easy: { cor: 0, att: 0 }, medium: { cor: 0, att: 0 }, hard: { cor: 0, att: 0 } };
+            const subjStats = {};
+
             quizData.questions.forEach((q, i) => {
-                if (diffCounts[q.difficulty] !== undefined) diffCounts[q.difficulty]++;
                 const chosen = userStates[i].selectedOption;
+                const d = (q.difficulty || 'medium').toLowerCase();
+                if (!diffStats[d]) diffStats[d] = { cor: 0, att: 0 };
+                const s = q.subject || 'General';
+                if (!subjStats[s]) subjStats[s] = { cor: 0, att: 0, tot: 0 };
+                subjStats[s].tot++;
+
                 if (!chosen) un++;
-                else if (chosen === q.correct_option) cor++;
-                else inc++;
+                else {
+                    diffStats[d].att++; subjStats[s].att++;
+                    if (chosen === q.correct_option) { cor++; diffStats[d].cor++; subjStats[s].cor++; }
+                    else inc++;
+                }
             });
             const pos = cor * quizData.pos_marks;
             const neg = inc * quizData.neg_marks;
             const score = pos - neg;
             const max = quizData.questions.length * quizData.pos_marks;
             const att = cor + inc;
+
+            if (quizData.best_score === null || quizData.best_score === undefined || score > quizData.best_score) {
+                quizData.best_score = score;
+                await saveQuizToLibrary(quizData);
+            }
 
             document.getElementById('res-test-title').textContent = quizData.title;
             document.getElementById('res-score').textContent = score;
@@ -1928,8 +2302,19 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
             document.getElementById('res-incorrect').textContent = inc;
             document.getElementById('res-neg-deducted').textContent = `-${neg} marks`;
             document.getElementById('res-unattempted').textContent = un;
-            document.getElementById('res-time-taken').textContent = `Time: ${formatMS(totalTimeElapsed)}`;
-            document.getElementById('res-difficulty-breakdown').innerHTML = `<div>Easy: ${diffCounts.Easy}</div><div>Med: ${diffCounts.Medium} • Hard: ${diffCounts.Hard}</div>`;
+            document.getElementById('res-time-taken').textContent = formatMS(totalTimeElapsed);
+            document.getElementById('res-avg-time').textContent = `Avg: ${Math.round(totalTimeElapsed / Math.max(1, quizData.questions.length))}s / Q`;
+
+            const barRow = (lbl, c, a, color) => {
+                const pct = a > 0 ? Math.round((c / a) * 100) : 0;
+                return `<div><div class="flex justify-between font-semibold mb-1"><span>${escapeHtml(lbl)}</span><span>${c}/${a} (${pct}%)</span></div><div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full ${color}" style="width:${pct}%"></div></div></div>`;
+            };
+            document.getElementById('res-difficulty-bars').innerHTML =
+                barRow('Easy', diffStats.easy.cor, diffStats.easy.att, 'bg-emerald-500') +
+                barRow('Medium', diffStats.medium.cor, diffStats.medium.att, 'bg-amber-500') +
+                barRow('Hard', diffStats.hard.cor, diffStats.hard.att, 'bg-rose-500');
+            document.getElementById('res-subject-bars').innerHTML = Object.entries(subjStats).map(([k, v]) => barRow(k, v.cor, v.att, 'bg-indigo-500')).join('');
+
             filterSolutions('all');
             lucide.createIcons();
         }
@@ -1963,52 +2348,52 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
 
                 const topRow = document.createElement('div');
                 topRow.className = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3';
-                topRow.innerHTML = `<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold">Q.${idx + 1}</span>${badgeHtml}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${escapeHtml(q.subject_tag || '')}</span></div><span class="text-xs font-mono text-slate-500">Time: ${formatMS(st.timeSpent)}</span>`;
+                topRow.innerHTML = `<div class="flex flex-wrap items-center gap-2"><span class="font-extrabold">Q.${idx + 1}</span>${badgeHtml}<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300">${escapeHtml(q.subject || '')}</span></div>
+                    <div class="no-print flex items-center gap-2"><button onclick="openCropEditorModal(${idx})" class="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer">Edit Diagrams</button><span class="text-xs font-mono text-slate-500">Time: ${formatMS(st.timeSpent)}</span></div>`;
                 card.appendChild(topRow);
 
                 const stem = document.createElement('div');
                 stem.className = 'text-base font-medium leading-relaxed';
-                renderSafeMath(stem, q.question);
+                renderSafeMath(stem, q.question_text || q.question || '');
                 card.appendChild(stem);
 
                 if (q.diagram_data_url) {
                     const dw = document.createElement('div');
                     dw.className = 'inline-block rounded-xl border border-slate-200 bg-white p-2.5';
-                    dw.innerHTML = `<img src="${q.diagram_data_url}" onclick="openZoomModal(this.src)" class="max-h-56 w-auto object-contain cursor-zoom-in rounded-lg">`;
-                    if (renderedPages.length > 0) {
-                        const rc = document.createElement('button');
-                        rc.className = 'block mt-1.5 text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer';
-                        rc.textContent = 'Re-crop / Edit Diagram';
-                        rc.onclick = () => openCropEditorModal(idx);
-                        dw.appendChild(rc);
-                    }
+                    dw.innerHTML = `<img src="${q.diagram_data_url}" onclick="openZoomModal(this.src)" class="max-h-60 w-auto object-contain cursor-zoom-in rounded-lg">`;
                     card.appendChild(dw);
                 }
 
                 const optGrid = document.createElement('div');
                 optGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2.5';
-                ['A', 'B', 'C', 'D'].forEach(k => {
-                    if (q.options?.[k] === undefined) return;
+                OPTION_KEYS.forEach(k => {
+                    const txtVal = q.options?.[k] || '';
+                    const imgVal = q.option_diagram_urls?.[k] || null;
+                    if (!txtVal && !imgVal) return;
                     const right = k === q.correct_option;
                     const wrong = k === chosen && !right;
                     const oEl = document.createElement('div');
-                    oEl.className = `p-3 rounded-xl border flex items-center justify-between gap-2 text-sm ${right ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 font-semibold' : wrong ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/40' : 'border-slate-200 dark:border-slate-700'}`;
-                    const left = document.createElement('div');
-                    left.className = 'flex items-center gap-2';
-                    const lbl = document.createElement('span');
-                    lbl.className = 'w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0';
-                    lbl.textContent = k;
-                    const txt = document.createElement('span');
-                    renderSafeMath(txt, q.options[k]);
-                    left.appendChild(lbl); left.appendChild(txt);
-                    oEl.appendChild(left);
-                    if (right) oEl.insertAdjacentHTML('beforeend', '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white shrink-0">Correct</span>');
-                    else if (wrong) oEl.insertAdjacentHTML('beforeend', '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white shrink-0">Yours</span>');
+                    oEl.className = `p-3 rounded-xl border flex flex-col gap-2 text-sm ${right ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 font-semibold' : wrong ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/40' : 'border-slate-200 dark:border-slate-700'}`;
+                    const head = document.createElement('div');
+                    head.className = 'flex items-center justify-between gap-2';
+                    const left = document.createElement('div'); left.className = 'flex items-center gap-2';
+                    const lbl = document.createElement('span'); lbl.className = 'w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold shrink-0'; lbl.textContent = k;
+                    const txt = document.createElement('span'); if (txtVal) renderSafeMath(txt, txtVal);
+                    left.appendChild(lbl); left.appendChild(txt); head.appendChild(left);
+                    if (right) head.insertAdjacentHTML('beforeend', '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white shrink-0">Correct</span>');
+                    else if (wrong) head.insertAdjacentHTML('beforeend', '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white shrink-0">Yours</span>');
+                    oEl.appendChild(head);
+                    if (imgVal) {
+                        const iEl = document.createElement('img');
+                        iEl.src = imgVal; iEl.className = 'max-h-36 w-auto object-contain rounded bg-white p-1 border border-slate-200 cursor-zoom-in mx-auto';
+                        iEl.onclick = () => openZoomModal(imgVal);
+                        oEl.appendChild(iEl);
+                    }
                     optGrid.appendChild(oEl);
                 });
                 card.appendChild(optGrid);
 
-                // Solution or On-Demand "Explain with AI"
+                // Cached or On-Demand "Explain with AI"
                 const solWrap = document.createElement('div');
                 solWrap.className = 'rounded-xl p-4 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900 space-y-2';
                 const solHead = document.createElement('div');
@@ -2016,7 +2401,7 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                 solHead.innerHTML = `<span class="text-xs font-bold uppercase text-indigo-700 dark:text-indigo-300">Solution</span>`;
                 const explainBtn = document.createElement('button');
                 explainBtn.id = `btn-explain-${idx}`;
-                explainBtn.className = 'px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer';
+                explainBtn.className = 'no-print px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer';
                 explainBtn.textContent = q.solution ? 'Regenerate with AI' : 'Explain with AI';
                 explainBtn.onclick = () => explainSingleQuestionWithAI(idx);
                 solHead.appendChild(explainBtn);
@@ -2026,7 +2411,7 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
                 solBody.id = `sol-body-${idx}`;
                 solBody.className = 'text-sm leading-relaxed';
                 if (q.solution) renderSafeMath(solBody, q.solution);
-                else solBody.innerHTML = '<span class="text-xs text-slate-500">No solution saved yet. Click "Explain with AI" above to generate one using your configured provider.</span>';
+                else solBody.innerHTML = '<span class="text-xs text-slate-500">Click "Explain with AI" to generate &amp; cache a step-by-step explanation (sends question + cropped option diagrams).</span>';
                 solWrap.appendChild(solBody);
                 card.appendChild(solWrap);
 
@@ -2046,18 +2431,23 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
             const body = document.getElementById(`sol-body-${idx}`);
             btn.disabled = true; btn.textContent = 'Thinking...';
             try {
-                const prompt = `Provide a clear, concise step-by-step solution (using LaTeX $...$ for math) for this MCQ:\n\nQuestion: ${q.question}\nOptions: A) ${q.options?.A}  B) ${q.options?.B}  C) ${q.options?.C}  D) ${q.options?.D}\nCorrect Answer: ${q.correct_option || 'Please deduce it.'}`;
-                const explanation = await callUniversalAI({
-                    provider: aiConfig.activeProvider,
-                    draft,
-                    promptText: prompt,
-                    imageDataUrls: q.diagram_data_url && q.diagram_data_url.startsWith('data:image/png') || q.diagram_data_url?.startsWith('data:image/jpeg') ? [q.diagram_data_url] : []
+                const labeledImages = [];
+                if (q.diagram_data_url?.startsWith('data:image/jpeg') || q.diagram_data_url?.startsWith('data:image/png')) {
+                    labeledImages.push({ label: 'QUESTION FIGURE:', dataUrl: q.diagram_data_url });
+                }
+                OPTION_KEYS.forEach(k => {
+                    const u = q.option_diagram_urls?.[k];
+                    if (u && (u.startsWith('data:image/jpeg') || u.startsWith('data:image/png'))) {
+                        labeledImages.push({ label: `OPTION ${k} DIAGRAM:`, dataUrl: u });
+                    }
                 });
+                const prompt = `Give a concise, clear step-by-step solution (using LaTeX $...$ for math) for this MCQ:\n\nQuestion: ${q.question_text}\nOptions: A) ${q.options?.A}  B) ${q.options?.B}  C) ${q.options?.C}  D) ${q.options?.D}\nCorrect Answer: ${q.correct_option || 'Deduce it.'}`;
+                const explanation = await callUniversalAI({ provider: aiConfig.activeProvider, draft, promptText: prompt, labeledImages });
                 q.solution = explanation.trim();
                 await saveQuizToLibrary(quizData);
                 renderSafeMath(body, q.solution);
                 btn.textContent = 'Regenerate with AI';
-                showToast('Explanation saved locally!');
+                showToast('Explanation cached locally!');
             } catch (err) {
                 const { msg } = formatApiError(err, draft.baseUrl);
                 body.innerHTML = `<span class="text-xs text-rose-600 font-semibold">Failed: ${escapeHtml(msg)}</span>`;
@@ -2073,13 +2463,10 @@ IMPORTANT: page_index is 0-based relative to the ${batchPages.length} image(s) p
             document.getElementById('view-results').classList.add('hidden');
             document.getElementById('view-test').classList.add('hidden');
             document.getElementById('view-upload').classList.remove('hidden');
-            renderLibrary();
-            checkSavedAttempt();
+            renderLibrary(); checkSavedAttempt();
         }
 
-        // -----------------------------------------------------------------
         // BOOT
-        // -----------------------------------------------------------------
         document.addEventListener('DOMContentLoaded', () => {
             initTheme();
             updateHeaderApiPill();
